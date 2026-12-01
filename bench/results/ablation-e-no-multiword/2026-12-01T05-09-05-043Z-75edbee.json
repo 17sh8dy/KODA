@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "identity": {
+    "suite": "ablation-e-no-multiword",
+    "runnerVersion": "0.2.0",
+    "coreVersion": "0.1.0",
+    "commit": "75edbeefaa17cbe14ea2936206ed208c0ad0a7cc",
+    "dirty": false,
+    "reproducible": true,
+    "heldout": false,
+    "config": {
+      "kind": "nlu",
+      "train": "bench/datasets/instructions/train",
+      "evaluation": "bench/datasets/instructions/dev",
+      "approach": "E",
+      "overrides": {
+        "multiword": false
+      }
+    },
+    "configSha256": "3265596d736c1ae160d67d00bc80562eaa334c042160ae54493d360a8bb14c87",
+    "datasets": [
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/create.jsonl",
+        "sha256": "98c52b2d12ba029ee968c672caf8d591cd2b97ebd04fb15f6e6f1c6c2d497054"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/explain.jsonl",
+        "sha256": "379d96645f869761e8035468804b07547a8d744a6ce3ac42b6f3ed39451964ef"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/hard.jsonl",
+        "sha256": "4bc52262c9cd1d9653d849ac5b16c68ce07bcca620b3e9341cdf08ec1f85da36"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/modify.jsonl",
+        "sha256": "d5d915e3598cea8f299f78465e6e39407fa60d8ecded540f12e177c58a4ca001"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/multistep.jsonl",
+        "sha256": "1db65e1ae342aae5272813362f815414e0a6485ba7925e7b7f20f4cb10e8dcd1"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/navigate.jsonl",
+        "sha256": "1b6467f67753dc67bf9e3c325bdc8e8f7ae24a7e56c2af271dd398ac4365bbf0"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/seed.jsonl",
+        "sha256": "743f93ab30fa93f73d4f0d50f85f8fe9f4cc091109fd27d829374cbfeb75961e"
+      },
+      {
+        "split": "evaluation",
+        "file": "bench/datasets/instructions/dev/core.jsonl",
+        "sha256": "761b9dd53fed4ce09c5be4934f9fe0afc21d721eed97deab6e6672c80c834b74"
+      },
+      {
+        "split": "evaluation",
+        "file": "bench/datasets/instructions/dev/hard.jsonl",
+        "sha256": "fcfc1e68c90e45ad7f4a106d8e42db35590d5e99b81e86a335b01ce4448ac95e"
+      },
+      {
+        "split": "evaluation",
+        "file": "bench/datasets/instructions/dev/misspelled.jsonl",
+        "sha256": "f0acbf9eb55cbd620922203505a7a92770c916c8b07b7350ac5762e9cdf25cf9"
+      },
+      {
+        "split": "evaluation",
+        "file": "bench/datasets/instructions/dev/seed.jsonl",
+        "sha256": "5a468835924b8d95f99597103f45c2675c6d5d55811a2d6e32f23e8718ab5c9f"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/game.json",
+        "sha256": "507ad2cd1cf73c765f5bb014b3b51884b70dd80d54e08f54fa6b2ac015c4f906"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/utils.json",
+        "sha256": "b49ae661b4dd38e242b31b64bad52b7f40592a1ec937f8cafaf724ff040a1e19"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/webapi.json",
+        "sha256": "e972057a94abd3abe3db2c3d277cc4e6d66039829169f17eda4d5cd09f48837a"
+      }
+    ],
+    "seed": 0
+  },
+  "metrics": {
+    "pipeline": "E",
+    "examples": 104,
+    "intentAccuracy": 0.9615,
+    "intentAccuracyLow": 0.9053,
+    "intentAccuracyHigh": 0.9849,
+    "intentMacroF1": 0.906,
+    "cleanIntentAccuracy": 0.9512,
+    "misspelledIntentAccuracy": 1,
+    "misspelledExamples": 22,
+    "planExactMatch": 0.9625,
+    "multiStepExactMatch": 1,
+    "slotAccuracy": 0.9802,
+    "dispositionAccuracy": 0.9519,
+    "coverage": 0.7885,
+    "selectiveAccuracy": 0.9878,
+    "confidentWrongRate": 0.0122,
+    "confidentWrongRateLow": 0.0022,
+    "confidentWrongRateHigh": 0.0659,
+    "confidentWrongOfAll": 0.0096,
+    "clarificationRate": 0.125,
+    "unnecessaryClarificationRate": 0.0345,
+    "unsupportedRefusalRate": 1,
+    "writeExecuted": 0
+  },
+  "timings": {
+    "loadMs": 3.208,
+    "suiteMs": 161.086,
+    "totalMs": 164.432,
+    "setupMs": 22.311,
+    "perInstructionP50Ms": 0.124,
+    "perInstructionP95Ms": 1.101,
+    "perInstructionMaxMs": 8.802
+  },
+  "environment": {
+    "timestamp": "2026-12-01T05:09:05.043Z",
+    "node": "v24.15.0",
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26300",
+    "cpuModel": "AMD Ryzen 9 5950X 16-Core Processor",
+    "cpuCount": 32
+  }
+}
