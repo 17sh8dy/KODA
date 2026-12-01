@@ -46,7 +46,7 @@ One or more `*.jsonl` files. Each line is one example, in the same format as the
 |---|---|---|
 | `id` | yes | Unique across all files in the set |
 | `text` | yes | The instruction exactly as a developer might type it (keep the typos) |
-| `intent` | yes | The intended operation label (see `bench/datasets/instructions/LABELS.md`) |
+| `intent` | yes | The intended operation label (see `bench/runner/src/labels.ts`) |
 | `tags` | no | Free-form labels such as `misspelled`, `informal`, `ambiguous` |
 
 Gold fields will grow in Phase 1 (targets, slots). Write the instruction as naturally as possible;

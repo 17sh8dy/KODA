@@ -1,0 +1,12 @@
+{"id": "dv-0001", "text": "can you make a funtion that resets the level", "intent": "create_function", "tags": ["misspelled"]}
+{"id": "dv-0002", "text": "add a class to manage quests", "intent": "create_class"}
+{"id": "dv-0003", "text": "set up a stamina system for the player", "intent": "add_feature"}
+{"id": "dv-0004", "text": "list all the references to playerSpeed", "intent": "find_usages"}
+{"id": "dv-0005", "text": "jump to where GameState is declared", "intent": "find_definition"}
+{"id": "dv-0006", "text": "explane this code", "intent": "explain_code", "tags": ["misspelled"]}
+{"id": "dv-0007", "text": "what is this warning about", "intent": "explain_error"}
+{"id": "dv-0008", "text": "this function is broken pls fix", "intent": "fix_error", "tags": ["informal"]}
+{"id": "dv-0009", "text": "rename the score variable to points", "intent": "rename_symbol"}
+{"id": "dv-0010", "text": "optimise the render loop", "intent": "optimize_performance", "tags": ["spelling-variant"]}
+{"id": "dv-0011", "text": "add tests for the save system", "intent": "generate_tests"}
+{"id": "dv-0012", "text": "whats the weather today", "intent": "unsupported"}

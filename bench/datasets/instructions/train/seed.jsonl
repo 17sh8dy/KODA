@@ -1,0 +1,25 @@
+{"id": "tr-0001", "text": "make a function that saves the players progress", "intent": "create_function", "tags": ["informal"]}
+{"id": "tr-0002", "text": "write a function to load the settings file", "intent": "create_function"}
+{"id": "tr-0003", "text": "add a helper that clamps a value between min and max", "intent": "create_function"}
+{"id": "tr-0004", "text": "creat a new clas for managing inventory", "intent": "create_class", "tags": ["misspelled"]}
+{"id": "tr-0005", "text": "create a class called EnemySpawner", "intent": "create_class"}
+{"id": "tr-0006", "text": "new class for the shopping cart please", "intent": "create_class", "tags": ["informal"]}
+{"id": "tr-0007", "text": "add a system that handles player health", "intent": "add_feature"}
+{"id": "tr-0008", "text": "implement a cooldown system for abilities", "intent": "add_feature"}
+{"id": "tr-0009", "text": "find were this variable is used", "intent": "find_usages", "tags": ["misspelled", "real-word-error"]}
+{"id": "tr-0010", "text": "show me every place that calls saveGame", "intent": "find_usages"}
+{"id": "tr-0011", "text": "where is the Player class defined", "intent": "find_definition"}
+{"id": "tr-0012", "text": "go to the definition of calculateDamage", "intent": "find_definition"}
+{"id": "tr-0013", "text": "explain what this function does", "intent": "explain_code"}
+{"id": "tr-0014", "text": "what does the inventory manager do", "intent": "explain_code", "tags": ["informal"]}
+{"id": "tr-0015", "text": "what does this error mean", "intent": "explain_error"}
+{"id": "tr-0016", "text": "why am i getting this type error", "intent": "explain_error", "tags": ["informal"]}
+{"id": "tr-0017", "text": "fix the error in the player controlls", "intent": "fix_error", "tags": ["misspelled"]}
+{"id": "tr-0018", "text": "fix the compile errors in this file", "intent": "fix_error"}
+{"id": "tr-0019", "text": "rename health to hitPoints everywhere", "intent": "rename_symbol"}
+{"id": "tr-0020", "text": "change the name of this method to update", "intent": "rename_symbol"}
+{"id": "tr-0021", "text": "make this function faster", "intent": "optimize_performance"}
+{"id": "tr-0022", "text": "speed up the pathfinding loop", "intent": "optimize_performance"}
+{"id": "tr-0023", "text": "write tests for the inventory class", "intent": "generate_tests"}
+{"id": "tr-0024", "text": "generate unit tests for this function", "intent": "generate_tests"}
+{"id": "tr-0025", "text": "book me a flight to paris", "intent": "unsupported"}

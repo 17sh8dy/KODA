@@ -1,0 +1,16 @@
+{
+  "name": "@koda/bench",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Koda benchmark runner: reproducible run records, dataset validation, held-out guard.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "koda-bench": "./dist/cli.js"
+  },
+  "dependencies": {
+    "@koda/core": "0.0.1"
+  }
+}
