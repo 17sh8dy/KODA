@@ -49,7 +49,8 @@ const git = (...args) => {
   }
 };
 const commit = git("rev-parse", "HEAD");
-const dirty = commit === null || git("status", "--porcelain") !== "";
+// Same rule as the bench runner: benchmark output under bench/results does not make the tree dirty.
+const dirty = commit === null || git("status", "--porcelain", "--", ".", ":(exclude)bench/results") !== "";
 
 const timings = {
   moduleEvalMs: stat("moduleEvalMs"),

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { gitState } from "../src/git.js";
@@ -25,6 +25,18 @@ describe("gitState", () => {
     git(repo, "checkout", "--", "a.txt");
     writeFileSync(join(repo, "new.txt"), "x");
     expect(gitState(repo).dirty).toBe(true);
+  });
+
+  it("ignores benchmark output under bench/results", () => {
+    const repo = tempDir({ "a.txt": "1" });
+    git(repo, "init", "-q");
+    git(repo, "add", ".");
+    git(repo, "commit", "-q", "-m", "init");
+    const results = join(repo, "bench", "results", "smoke");
+    mkdirSync(results, { recursive: true });
+    writeFileSync(join(results, "record.json"), "{}");
+    expect(gitState(repo).dirty).toBe(false);
+    expect(gitState(repo, []).dirty).toBe(true);
   });
 
   it("reports no commit outside a repository", () => {

@@ -15,7 +15,8 @@ Every benchmark run writes a JSON record to `bench/results/` with four sections:
 
 - Identical commit, configuration, datasets and seed must produce identical `metrics`. Timestamps,
   timings and machine metadata are expected to differ and are not compared.
-- A run on a dirty working tree is recorded with `reproducible: false`.
+- A run on a dirty working tree is recorded with `reproducible: false`. Files under
+  `bench/results/` (benchmark output) are excluded from the dirty check.
 - Line endings are normalized (`.gitattributes`) so dataset hashes match across checkouts.
 
 ## Held-out protection
