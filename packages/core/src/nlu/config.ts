@@ -58,7 +58,19 @@ const C: PipelineConfig = {
 const D: PipelineConfig = { ...C, id: "D", frames: true };
 const E: PipelineConfig = { ...D, id: "E", linking: true };
 
-export const APPROACHES: Readonly<Record<"A" | "B" | "C" | "D" | "E", PipelineConfig>> = { A, B, C, D, E };
+/**
+ * Approach E with thresholds calibrated on the dev set (ADR 0009, bench/suites/calibration).
+ * FROZEN for the Phase 1 held-out evaluation (2026-11-30).
+ */
+const SHIPPED: PipelineConfig = {
+  ...E,
+  id: "E-calibrated",
+  linkThreshold: 0.75,
+  linkMargin: 0.15,
+  policy: { version: "1.0.0", minConfidence: 0.85, minMargin: 0.3 },
+};
+
+export const APPROACHES: Readonly<Record<"A" | "B" | "C" | "D" | "E" | "shipped", PipelineConfig>> = { A, B, C, D, E, shipped: SHIPPED };
 
 /** The configuration Koda ships with. */
-export const DEFAULT_PIPELINE: PipelineConfig = E;
+export const DEFAULT_PIPELINE: PipelineConfig = SHIPPED;
