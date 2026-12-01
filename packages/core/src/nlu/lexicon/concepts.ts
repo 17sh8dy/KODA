@@ -65,6 +65,11 @@ export const CONCEPTS: readonly ConceptDefinition[] = [
   },
   { id: "IMPROVE", words: ["improve", "better", "enhance", "nicer", "cleaner"] },
   { id: "TEST", words: ["test", "spec", "coverage", "testing"], phrases: ["unit test", "test suite", "test case"] },
+  {
+    id: "REMOVE",
+    words: ["delete", "remove", "erase", "drop", "kill", "eliminate", "purge"],
+    phrases: ["get rid of", "take out", "rip out"],
+  },
 
   // Things code is made of (kinds)
   { id: "CODE_UNIT", words: [] },

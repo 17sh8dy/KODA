@@ -141,5 +141,6 @@ export const SIGNATURES: readonly OperationSignature[] = [
     ],
   },
   { operation: "generate_tests", phrase: "write tests", patterns: [{ all: ["TEST"], weight: 1 }] },
+  { operation: "delete_symbol", phrase: "delete it", patterns: [{ all: ["REMOVE"], none: ["CREATE"], weight: 1 }] },
   { operation: "unsupported", phrase: "do something outside code", patterns: [{ all: ["OUT_OF_SCOPE"], weight: 1 }] },
 ];

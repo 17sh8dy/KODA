@@ -5,8 +5,8 @@ import type { OperationDescriptor } from "./types.js";
  * Operations Koda can recognize in Phase 1 (semantics only; implementations come in later phases).
  * Slot types: "name" (a new identifier), "text" (free description), "symbol" (an existing symbol).
  *
- * `delete_symbol` is deliberately absent: it is reserved for the Phase 1 extensibility experiment,
- * which adds an operation through data only (descriptor + signature + lexicon), no pipeline code.
+ * `delete_symbol` was added by the Phase 1 extensibility experiment through data only
+ * (this descriptor + a concept + a signature), with no pipeline code changes.
  */
 export const CATALOG: readonly OperationDescriptor[] = [
   {
@@ -56,6 +56,7 @@ export const CATALOG: readonly OperationDescriptor[] = [
   },
   { id: "optimize_performance", effect: "write", inputs: { target: { type: "symbol" } }, outputs: {} },
   { id: "generate_tests", effect: "write", inputs: { target: { type: "symbol" } }, outputs: { tests: "symbol" } },
+  { id: "delete_symbol", effect: "write", inputs: { target: { type: "symbol" } }, outputs: {} },
 ];
 
 export function createCatalogRegistry(extra: readonly OperationDescriptor[] = []): OperationRegistry {
