@@ -85,6 +85,10 @@ add the richer fields when you can.
 
 Without `context.vocabulary`, write `target` as you named it (e.g. `saveGame`).
 
+Editor context: if an example has **no `context` at all**, the benchmark assumes the editor has
+something selected (so "this"/"it" can be satisfied). If it has a `context` object, only what it
+states exists — "explain it" with a context but no `selection` should expect `clarify`.
+
 ## Running an evaluation (you)
 
 ```powershell

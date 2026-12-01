@@ -1,0 +1,28 @@
+{"id": "tr-h001", "text": "fix update", "intent": "fix_error", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "fix_error", "slots": {"target": "update"}}]}
+{"id": "tr-h002", "text": "find usages of health", "intent": "find_usages", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "find_usages", "slots": {"target": "health"}}]}
+{"id": "tr-h003", "text": "make it better", "intent": "optimize_performance", "tags": ["ambiguous", "vague"], "expect": "clarify"}
+{"id": "tr-h004", "text": "explain it", "intent": "explain_code", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "tr-h005", "text": "rename it", "intent": "rename_symbol", "tags": ["ambiguous"], "context": {"vocabulary": "game", "selection": "Player.jump"}, "expect": "clarify", "steps": [{"operation": "rename_symbol", "slots": {"target": "$selection"}}]}
+{"id": "tr-h006", "text": "do the thing with the player", "intent": "explain_code", "tags": ["ambiguous", "vague"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "tr-h007", "text": "player", "intent": "find_definition", "tags": ["ambiguous", "fragment"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "tr-h008", "text": "add stuff to the enemy", "intent": "add_method", "tags": ["ambiguous", "vague"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "tr-h009", "text": "find where updateScore is used", "intent": "find_usages", "tags": ["unknown-symbol"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "find_usages", "slots": {"target": "updateScore"}}]}
+{"id": "tr-h010", "text": "speed up the update loop", "intent": "optimize_performance", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "optimize_performance", "slots": {"target": "update"}}]}
+{"id": "tr-h011", "text": "change stuff", "intent": "fix_error", "tags": ["ambiguous", "vague"], "expect": "clarify"}
+{"id": "tr-h012", "text": "test", "intent": "generate_tests", "tags": ["ambiguous", "fragment"], "expect": "clarify"}
+{"id": "tr-h013", "text": "what does update do", "intent": "explain_code", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "explain_code", "slots": {"target": "update"}}]}
+{"id": "tr-h014", "text": "write tests for the inventory", "intent": "generate_tests", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "generate_tests", "slots": {"target": "inventory"}}]}
+{"id": "tr-u001", "text": "order me a pizza", "intent": "unsupported"}
+{"id": "tr-u002", "text": "what is the capital of france", "intent": "unsupported"}
+{"id": "tr-u003", "text": "play some music", "intent": "unsupported"}
+{"id": "tr-u004", "text": "send an email to my boss", "intent": "unsupported"}
+{"id": "tr-u005", "text": "tell me a joke", "intent": "unsupported"}
+{"id": "tr-u006", "text": "how tall is mount everest", "intent": "unsupported"}
+{"id": "tr-u007", "text": "set an alarm for 7am", "intent": "unsupported"}
+{"id": "tr-u008", "text": "translate hello into spanish", "intent": "unsupported"}
+{"id": "tr-u009", "text": "who won the game last night", "intent": "unsupported"}
+{"id": "tr-u010", "text": "buy more ram", "intent": "unsupported"}
+{"id": "tr-u011", "text": "hello", "intent": "unsupported"}
+{"id": "tr-u012", "text": "deploy this to production", "intent": "unsupported", "tags": ["code-adjacent"]}
+{"id": "tr-u013", "text": "push my changes to github", "intent": "unsupported", "tags": ["code-adjacent"]}
+{"id": "tr-u014", "text": "install lodash", "intent": "unsupported", "tags": ["code-adjacent"]}

@@ -1,0 +1,22 @@
+{"id": "dv-s001", "text": "make an Achievement class and add an unlock method to it", "intent": "create_class", "tags": ["multi-step"], "steps": [{"operation": "create_class", "slots": {"name": "Achievement"}}, {"operation": "add_method", "slots": {"target": "$1.class", "name": "unlock"}}]}
+{"id": "dv-s002", "text": "rename capacity to maxItems and then find its usages", "intent": "rename_symbol", "tags": ["multi-step"], "context": {"vocabulary": "game"}, "steps": [{"operation": "rename_symbol", "slots": {"target": "InventoryManager.capacity", "newName": "maxItems"}}, {"operation": "find_usages", "slots": {"target": "InventoryManager.capacity"}}]}
+{"id": "dv-s003", "text": "fix the error in Weapon.fire and write tests for it", "intent": "fix_error", "tags": ["multi-step"], "context": {"vocabulary": "game"}, "steps": [{"operation": "fix_error", "slots": {"target": "Weapon.fire"}}, {"operation": "generate_tests", "slots": {"target": "Weapon.fire"}}]}
+{"id": "dv-s004", "text": "create a Cooldown class then add a duration field to it", "intent": "create_class", "tags": ["multi-step"], "steps": [{"operation": "create_class", "slots": {"name": "Cooldown"}}, {"operation": "add_field", "slots": {"target": "$1.class", "name": "duration"}}]}
+{"id": "dv-s005", "text": "explain sortBy and generate tests for it", "intent": "explain_code", "tags": ["multi-step"], "context": {"vocabulary": "utils"}, "steps": [{"operation": "explain_code", "slots": {"target": "sortBy"}}, {"operation": "generate_tests", "slots": {"target": "sortBy"}}]}
+{"id": "dv-s006", "text": "write a function called shuffle and add tests for it", "intent": "create_function", "tags": ["multi-step"], "steps": [{"operation": "create_function", "slots": {"name": "shuffle"}}, {"operation": "generate_tests", "slots": {"target": "$1.function"}}]}
+{"id": "dv-h001", "text": "explain update", "intent": "explain_code", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "explain_code", "slots": {"target": "update"}}]}
+{"id": "dv-h002", "text": "rename health to hp", "intent": "rename_symbol", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "rename_symbol", "slots": {"target": "health", "newName": "hp"}}]}
+{"id": "dv-h003", "text": "fix it", "intent": "fix_error", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "dv-h004", "text": "improve things", "intent": "optimize_performance", "tags": ["ambiguous", "vague"], "expect": "clarify"}
+{"id": "dv-h005", "text": "find where spawnBoss is used", "intent": "find_usages", "tags": ["unknown-symbol"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "find_usages", "slots": {"target": "spawnBoss"}}]}
+{"id": "dv-h006", "text": "enemy", "intent": "find_definition", "tags": ["ambiguous", "fragment"], "context": {"vocabulary": "game"}, "expect": "clarify"}
+{"id": "dv-h007", "text": "add something to the user", "intent": "add_field", "tags": ["ambiguous", "vague"], "context": {"vocabulary": "webapi"}, "expect": "clarify"}
+{"id": "dv-h008", "text": "go to items", "intent": "find_definition", "tags": ["ambiguous"], "context": {"vocabulary": "game"}, "expect": "clarify", "steps": [{"operation": "find_definition", "slots": {"target": "items"}}]}
+{"id": "dv-u001", "text": "book a table for two tonight", "intent": "unsupported"}
+{"id": "dv-u002", "text": "what time is it in tokyo", "intent": "unsupported"}
+{"id": "dv-u003", "text": "write me a poem about the sea", "intent": "unsupported"}
+{"id": "dv-u004", "text": "turn off the lights", "intent": "unsupported"}
+{"id": "dv-u005", "text": "how much is a bitcoin worth", "intent": "unsupported"}
+{"id": "dv-u006", "text": "thanks", "intent": "unsupported"}
+{"id": "dv-u007", "text": "commit and push everything", "intent": "unsupported", "tags": ["code-adjacent"]}
+{"id": "dv-u008", "text": "upgrade typescript to the latest version", "intent": "unsupported", "tags": ["code-adjacent"]}

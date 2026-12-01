@@ -21,10 +21,12 @@ describe("runBenchmark", () => {
     expect(record.identity.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(record.identity.reproducible).toBe(!record.identity.dirty);
     expect(record.identity.configSha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(record.identity.datasets.map((d) => [d.split, d.file])).toEqual([
-      ["train", "bench/datasets/instructions/train/seed.jsonl"],
-      ["evaluation", "bench/datasets/instructions/dev/seed.jsonl"],
-    ]);
+    const files = record.identity.datasets.map((d) => [d.split, d.file]);
+    expect(files).toContainEqual(["train", "bench/datasets/instructions/train/seed.jsonl"]);
+    expect(files).toContainEqual(["evaluation", "bench/datasets/instructions/dev/seed.jsonl"]);
+    for (const [split, file] of files) {
+      expect(file).toMatch(split === "train" ? /^bench\/datasets\/instructions\/train\// : /^bench\/datasets\/instructions\/dev\//);
+    }
     expect(record.metrics).toMatchObject({ trainExamples: expect.any(Number), accuracy: expect.any(Number) });
     expect(record.timings.totalMs).toBeGreaterThanOrEqual(0);
     expect(record.environment.node).toBe(process.version);

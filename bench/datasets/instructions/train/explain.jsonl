@@ -1,0 +1,22 @@
+{"id": "tr-e001", "text": "what does the findPath method do", "intent": "explain_code", "context": {"vocabulary": "game"}, "steps": [{"operation": "explain_code", "slots": {"target": "Pathfinder.findPath"}}]}
+{"id": "tr-e002", "text": "explain this", "intent": "explain_code", "context": {"vocabulary": "game", "selection": "EnemySpawner.spawnWave"}, "steps": [{"operation": "explain_code", "slots": {"target": "$selection"}}]}
+{"id": "tr-e003", "text": "how does deepClone work", "intent": "explain_code", "context": {"vocabulary": "utils"}, "steps": [{"operation": "explain_code", "slots": {"target": "deepClone"}}]}
+{"id": "tr-e004", "text": "describe what the AuthService class is for", "intent": "explain_code", "context": {"vocabulary": "webapi"}, "steps": [{"operation": "explain_code", "slots": {"target": "AuthService"}}]}
+{"id": "tr-e005", "text": "can you explain the verifyToken method", "intent": "explain_code", "context": {"vocabulary": "webapi"}, "steps": [{"operation": "explain_code", "slots": {"target": "AuthService.verifyToken"}}]}
+{"id": "tr-e006", "text": "explian what this function does", "intent": "explain_code", "tags": ["misspelled"], "context": {"vocabulary": "utils", "selection": "throttle"}, "steps": [{"operation": "explain_code", "slots": {"target": "$selection"}}]}
+{"id": "tr-e007", "text": "walk me through the levelUp code", "intent": "explain_code", "tags": ["informal"], "context": {"vocabulary": "game"}, "steps": [{"operation": "explain_code", "slots": {"target": "PlayerStats.levelUp"}}]}
+{"id": "tr-e008", "text": "what is the purpose of the RateLimiter", "intent": "explain_code", "context": {"vocabulary": "webapi"}, "steps": [{"operation": "explain_code", "slots": {"target": "RateLimiter"}}]}
+{"id": "tr-e009", "text": "summarize what LruCache does", "intent": "explain_code", "context": {"vocabulary": "utils"}, "steps": [{"operation": "explain_code", "slots": {"target": "LruCache"}}]}
+{"id": "tr-e010", "text": "help me understand handleInput", "intent": "explain_code", "context": {"vocabulary": "game"}, "steps": [{"operation": "explain_code", "slots": {"target": "PlayerController.handleInput"}}]}
+{"id": "tr-e011", "text": "what is this code doing", "intent": "explain_code", "context": {"vocabulary": "webapi", "selection": "OrderService.calculateTotal"}, "steps": [{"operation": "explain_code", "slots": {"target": "$selection"}}]}
+{"id": "tr-e012", "text": "how does the save system work", "intent": "explain_code", "context": {"vocabulary": "game"}, "steps": [{"operation": "explain_code", "slots": {"target": "SaveSystem"}}]}
+{"id": "tr-e013", "text": "what does this error mean", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e014", "text": "explain this compiler error", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e015", "text": "why is typescript complaining here", "intent": "explain_error", "tags": ["informal"], "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e016", "text": "what does the warning on line 12 mean", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e017", "text": "why do i get an error in calculateTotal", "intent": "explain_error", "context": {"vocabulary": "webapi"}, "steps": [{"operation": "explain_error", "slots": {"target": "OrderService.calculateTotal"}}]}
+{"id": "tr-e018", "text": "what is wrong with this line", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e019", "text": "explain the eror in this file", "intent": "explain_error", "tags": ["misspelled"], "steps": [{"operation": "explain_error", "slots": {"target": "$file"}}]}
+{"id": "tr-e020", "text": "why does it say property does not exist on type", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e021", "text": "how come the build is failing", "intent": "explain_error", "tags": ["informal"], "steps": [{"operation": "explain_error"}]}
+{"id": "tr-e022", "text": "what causes this type error", "intent": "explain_error", "steps": [{"operation": "explain_error"}]}
