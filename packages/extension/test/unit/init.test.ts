@@ -2,26 +2,29 @@ import { describe, expect, it } from "vitest";
 import { runBackgroundInit } from "../../src/background/init.js";
 
 describe("runBackgroundInit", () => {
-  it("completes and reports status", async () => {
+  it("runs the work, returns its value and reports status", async () => {
     const statuses: string[] = [];
-    await expect(runBackgroundInit({ isCancellationRequested: false }, (s) => statuses.push(s))).resolves.toBe(
-      "completed",
-    );
+    await expect(runBackgroundInit({ isCancellationRequested: false }, (s) => statuses.push(s), () => 42)).resolves.toEqual({
+      outcome: "completed",
+      value: 42,
+    });
     expect(statuses).toEqual(["Initializing…", "Ready"]);
   });
 
-  it("stops when cancelled", async () => {
+  it("stops before doing the work when cancelled", async () => {
     const statuses: string[] = [];
     const token = { isCancellationRequested: false };
-    const pending = runBackgroundInit(token, (s) => statuses.push(s));
+    let ran = false;
+    const pending = runBackgroundInit(token, (s) => statuses.push(s), () => (ran = true));
     token.isCancellationRequested = true;
-    await expect(pending).resolves.toBe("cancelled");
+    await expect(pending).resolves.toEqual({ outcome: "cancelled" });
+    expect(ran).toBe(false);
     expect(statuses).toEqual(["Initializing…", "Initialization cancelled"]);
   });
 
-  it("never runs to completion synchronously", () => {
-    const statuses: string[] = [];
-    void runBackgroundInit({ isCancellationRequested: false }, (s) => statuses.push(s));
-    expect(statuses).toEqual(["Initializing…"]);
+  it("never runs the work synchronously", () => {
+    let ran = false;
+    void runBackgroundInit({ isCancellationRequested: false }, () => {}, () => (ran = true));
+    expect(ran).toBe(false);
   });
 });

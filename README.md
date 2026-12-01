@@ -7,7 +7,8 @@ It is a VS Code extension backed by an editor-independent core. Koda must unders
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 0 — foundations.** Koda does not yet understand instructions or modify code.
+> Status: **Phase 1 — instruction understanding.** Koda interprets instructions (read-only view in
+> the sidebar). It does not read your project or modify code yet. Results: [docs/phase-1-results.md](docs/phase-1-results.md).
 
 ## Principles
 
@@ -37,8 +38,12 @@ npm run check             # package-boundary rules + full type check
 npm test                  # unit tests (Vitest, plain Node)
 npm run test:integration  # extension tests inside the installed VS Code (no download)
 npm run perf:extension    # timing over 5 fresh launches + bundle size (-- --runs N, -- --no-record)
-npm run bench -- smoke    # run the smoke benchmark suite and write a run record
+npm run bench -- --all    # run every benchmark suite on development data and write run records
+npm run bench -- nlu-e --details   # one suite, plus per-example rows (dev only)
+npm run interpret -- "creat a clas for inventory" --vocab game   # debug one instruction
 ```
+
+Held-out evaluation (run by the dataset author): see [docs/heldout-dataset.md](docs/heldout-dataset.md).
 
 Press **F5** in VS Code to launch the Extension Development Host.
 

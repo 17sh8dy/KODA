@@ -1,8 +1,10 @@
-import { CORE_VERSION } from "@koda/core";
+import { createInterpreter, DEFAULT_PIPELINE, type EditorContext, type Interpreter } from "@koda/core";
 import * as vscode from "vscode";
 import { runBackgroundInit } from "./background/init.js";
 import { PerfMarks, type PerfSnapshot } from "./perf.js";
+import type { HostMessage } from "./sidebar/protocol.js";
 import { SidebarProvider } from "./sidebar/provider.js";
+import { toView } from "./sidebar/view.js";
 
 declare global {
   // Set by the esbuild banner/footer: the first and last statements of the bundle.
@@ -13,11 +15,13 @@ declare global {
 /** Exported for integration and performance tests. */
 export interface KodaApi {
   perf(): PerfSnapshot;
+  /** True once background initialization has built the interpreter. */
+  isReady(): boolean;
 }
 
 /**
  * Registrations only (ADR 0006): no file system access, no analysis, no background work.
- * Background initialization starts after the sidebar reports it is ready.
+ * Background initialization (building the interpreter) starts after the sidebar reports ready.
  */
 export function activate(context: vscode.ExtensionContext): KodaApi {
   const perf = new PerfMarks();
@@ -28,6 +32,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   const log = vscode.window.createOutputChannel("Koda", { log: true });
   const cancellation = new vscode.CancellationTokenSource();
   let initStarted = false;
+  let interpreter: Interpreter | undefined;
 
   const sidebar: SidebarProvider = new SidebarProvider(context.extensionUri, {
     log,
@@ -37,17 +42,25 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
       if (initStarted) return;
       initStarted = true;
       perf.mark("initStart");
-      void runBackgroundInit(cancellation.token, (status) => sidebar.setStatus(status)).then(
-        (outcome) => {
+      // Phase 1 has no project model: the interpreter runs without a project vocabulary.
+      void runBackgroundInit(cancellation.token, (status) => sidebar.setStatus(status), () => createInterpreter({ config: DEFAULT_PIPELINE })).then(
+        (result) => {
           perf.mark("initEnd");
-          log.info(`Background initialization ${outcome}. ${formatPerf(perf.snapshot())}`);
+          if (result.outcome === "completed") interpreter = result.value;
+          log.info(`Background initialization ${result.outcome}. ${formatPerf(perf.snapshot())}`);
         },
-        (error: unknown) => log.error(`Background initialization failed: ${String(error)}`),
+        (error: unknown) => {
+          sidebar.setStatus("Initialization failed — see Koda: Show Log");
+          log.error(`Background initialization failed: ${String(error)}`);
+        },
       );
     },
-    onInstruction: (text) => {
-      log.info(`Instruction received (${text.length} chars)`);
-      return `Koda core v${CORE_VERSION}: instruction understanding is not implemented yet (Phase 1).`;
+    onInstruction: (text): HostMessage => {
+      if (!interpreter) return { type: "reply", text: "Koda is still starting up. Try again in a moment." };
+      const result = interpreter.interpret(text, editorContext());
+      log.info(`Interpreted (${text.length} chars): ${result.decision.disposition}, confidence ${result.confidence}`);
+      for (const line of result.trace) log.trace(line);
+      return { type: "interpretation", view: toView(result) };
     },
   });
 
@@ -64,14 +77,23 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
 
   perf.mark("activateEnd");
   log.info(`Activated. ${formatPerf(perf.snapshot())}`);
-  return { perf: () => perf.snapshot() };
+  return { perf: () => perf.snapshot(), isReady: () => interpreter !== undefined };
 }
 
 export function deactivate(): void {
   // Disposables registered in activate() cancel background work.
 }
 
+/** The selection (or the word under the cursor) and the file of the active editor. */
+function editorContext(): EditorContext {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) return {};
+  const range = editor.selection.isEmpty ? editor.document.getWordRangeAtPosition(editor.selection.active) : editor.selection;
+  const selection = range ? editor.document.getText(range).trim().slice(0, 200) : "";
+  return { ...(selection ? { selection } : {}), file: vscode.workspace.asRelativePath(editor.document.uri) };
+}
+
 function formatPerf(s: PerfSnapshot): string {
   const f = (v: number | null) => (v === null ? "n/a" : `${v.toFixed(2)} ms`);
-  return `module eval ${f(s.moduleEvalMs)}, host gap ${f(s.hostGapMs)}, activate ${f(s.activateMs)},sidebar ready ${f(s.sidebarReadyMs)}, background init ${f(s.backgroundInitMs)}`;
+  return `module eval ${f(s.moduleEvalMs)}, host gap ${f(s.hostGapMs)}, activate ${f(s.activateMs)}, sidebar ready ${f(s.sidebarReadyMs)}, background init ${f(s.backgroundInitMs)}`;
 }

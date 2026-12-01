@@ -13,6 +13,7 @@ export async function run(): Promise<void> {
   const api = await extension.activate();
   const afterActivate = api.perf();
   assert.notEqual(afterActivate.activateMs, null, "activate() duration must be recorded");
+  assert.equal(api.isReady(), false, "the interpreter must not be built during activation");
   assert.equal(afterActivate.marks.initStart, undefined, "background init must not start during activation");
   assert.equal(afterActivate.marks.sidebarResolveStart, undefined, "activation must not resolve the sidebar");
 
@@ -32,6 +33,7 @@ export async function run(): Promise<void> {
   assert.ok(m.activateEnd <= m.sidebarResolveStart, "sidebar resolved before activate() returned");
   assert.ok(m.sidebarResolveStart <= m.sidebarReady, "sidebar ready before it was resolved");
   assert.ok(m.sidebarReady <= m.initStart, "background init started before the sidebar was ready");
+  assert.equal(api.isReady(), true, "background init must build the interpreter");
 
   const out = process.env.KODA_PERF_OUT;
   if (out) {

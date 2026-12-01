@@ -7,8 +7,8 @@ export interface SidebarHooks {
   onResolve(): void;
   /** The webview script has loaded and posted `ready`. */
   onReady(): void;
-  /** Returns the reply text for a validated instruction. */
-  onInstruction(text: string): string;
+  /** Returns the reply for a validated instruction. */
+  onInstruction(text: string): HostMessage;
   readonly log: vscode.LogOutputChannel;
 }
 
@@ -40,7 +40,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         this.hooks.onReady();
         this.#post({ type: "status", text: this.#status });
       } else {
-        this.#post({ type: "reply", text: this.hooks.onInstruction(message.text) });
+        this.#post(this.hooks.onInstruction(message.text));
       }
     });
     view.onDidDispose(() => {
@@ -54,6 +54,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
 
   #post(message: HostMessage): void {
+    // HostMessage is plain data (strings, arrays); the webview renders it with textContent only.
     void this.#view?.webview.postMessage(message);
   }
 }

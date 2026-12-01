@@ -1,12 +1,16 @@
 /** Messages crossing the webview trust boundary. Pure: no vscode import, unit-testable. */
+import type { InterpretationView } from "./view.js";
 
 export const MAX_INSTRUCTION_LENGTH = 4000;
 
 /** Webview → extension host. */
 export type WebviewMessage = { readonly type: "ready" } | { readonly type: "instruction"; readonly text: string };
 
-/** Extension host → webview. */
-export type HostMessage = { readonly type: "reply"; readonly text: string } | { readonly type: "status"; readonly text: string };
+/** Extension host → webview. All strings are rendered with textContent, never as HTML. */
+export type HostMessage =
+  | { readonly type: "reply"; readonly text: string }
+  | { readonly type: "status"; readonly text: string }
+  | { readonly type: "interpretation"; readonly view: InterpretationView };
 
 /** Returns a validated message, or null for anything malformed. Unknown fields are rejected. */
 export function parseWebviewMessage(raw: unknown): WebviewMessage | null {

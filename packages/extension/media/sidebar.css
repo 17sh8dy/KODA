@@ -43,6 +43,58 @@ body {
   border-left: 2px solid var(--vscode-focusBorder);
 }
 
+.card .headline {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.card.preview {
+  border-left-color: var(--vscode-editorWarning-foreground, var(--vscode-focusBorder));
+}
+
+.card.clarify {
+  border-left-color: var(--vscode-editorInfo-foreground, var(--vscode-focusBorder));
+}
+
+.card.refuse {
+  border-left-color: var(--vscode-descriptionForeground);
+}
+
+.card .step {
+  margin: 4px 0;
+}
+
+.card .op {
+  font-family: var(--vscode-editor-font-family);
+}
+
+.card .slot {
+  padding-left: 12px;
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family);
+}
+
+.card .question {
+  margin-top: 6px;
+}
+
+.card .choices {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-family: var(--vscode-editor-font-family);
+}
+
+.card .meta,
+.card .note {
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.card .note {
+  font-style: italic;
+}
+
 .composer {
   display: flex;
   flex-direction: column;
