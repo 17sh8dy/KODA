@@ -1,0 +1,12 @@
+{
+  // Type-check only; esbuild produces the bundle (esbuild.mjs).
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node", "vscode"]
+  },
+  "include": ["src", "test"]
+}

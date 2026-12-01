@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "koda: build",
+      "type": "npm",
+      "script": "build",
+      "group": "build",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "koda: build tests",
+      "type": "shell",
+      "command": "npm run build && npm run build --workspace koda -- --tests",
+      "group": "build",
+      "problemMatcher": "$tsc"
+    }
+  ]
+}

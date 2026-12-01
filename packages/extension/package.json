@@ -1,0 +1,63 @@
+{
+  "name": "koda",
+  "displayName": "Koda",
+  "description": "Deterministic code intelligence — no AI model required.",
+  "version": "0.0.1",
+  "publisher": "koda-local",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.148.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onView:koda.sidebar",
+    "onCommand:koda.focusSidebar",
+    "onCommand:koda.showLog"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "koda",
+          "title": "Koda",
+          "icon": "media/koda.svg"
+        }
+      ]
+    },
+    "views": {
+      "koda": [
+        {
+          "type": "webview",
+          "id": "koda.sidebar",
+          "name": "Koda"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "koda.focusSidebar",
+        "title": "Focus Sidebar",
+        "category": "Koda"
+      },
+      {
+        "command": "koda.showLog",
+        "title": "Show Log",
+        "category": "Koda"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "test:integration": "node esbuild.mjs --tests && node test/integration/run.mjs",
+    "perf": "node esbuild.mjs --tests && node test/integration/perf.mjs"
+  },
+  "dependencies": {
+    "@koda/core": "0.0.1"
+  }
+}

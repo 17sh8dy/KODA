@@ -36,7 +36,7 @@ npm run build             # compile core + bench, bundle the extension
 npm run check             # package-boundary rules + full type check
 npm test                  # unit tests (Vitest, plain Node)
 npm run test:integration  # extension tests inside the installed VS Code (no download)
-npm run perf:extension    # activation / sidebar / init timing + bundle size
+npm run perf:extension    # timing over 5 fresh launches + bundle size (-- --runs N, -- --no-record)
 npm run bench -- smoke    # run the smoke benchmark suite and write a run record
 ```
 

@@ -17,7 +17,8 @@ All marks use `performance.now()` inside the extension host:
 
 | Measurement | Start | End |
 |---|---|---|
-| Module evaluation | esbuild `banner` (first statement of the bundle) | first line of `activate()` |
+| Module evaluation | esbuild `banner` (first statement of the bundle) | esbuild `footer` (last statement) |
+| Host gap | bundle footer | first line of `activate()` — time spent by VS Code between loading and activating; reported, not attributed to Koda |
 | `activate()` | first line of `activate()` | just before `activate()` returns |
 | Sidebar ready | `resolveWebviewView()` called | webview posts `ready` after its script ran |
 | Background init | init starts (after sidebar ready) | init finishes |

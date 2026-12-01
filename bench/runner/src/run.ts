@@ -126,7 +126,7 @@ export function runBenchmark(options: RunOptions): { record: RunRecord; recordPa
       platform: process.platform,
       arch: process.arch,
       osRelease: release(),
-      cpuModel: cpus()[0]?.model ?? "unknown",
+      cpuModel: cpus()[0]?.model.trim() ?? "unknown",
       cpuCount: cpus().length,
     },
   };
