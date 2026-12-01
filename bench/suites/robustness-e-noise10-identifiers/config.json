@@ -1,0 +1,7 @@
+{
+  "kind": "nlu",
+  "train": "bench/datasets/instructions/train",
+  "evaluation": "bench/datasets/instructions/dev",
+  "approach": "E",
+  "noise": { "rate": 0.1, "identifiers": true }
+}

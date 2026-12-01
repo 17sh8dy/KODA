@@ -14,15 +14,12 @@ import type { ExpectedDisposition } from "../labels.js";
 import { macroF1, percentile, ratio, round, wilson } from "../metrics.js";
 import { applyNoise, createRng } from "../noise.js";
 import type { Suite, SuiteContext } from "./types.js";
-import { extensionFor } from "./extensions.js";
 
 export interface NluSuiteConfig {
   readonly approach: keyof typeof APPROACHES;
   /** Ablation: fields overriding the approach's pipeline config. */
   readonly overrides?: Partial<Omit<PipelineConfig, "id" | "policy">> & { readonly policy?: PipelineConfig["policy"] };
   readonly noise?: { readonly rate: number; readonly identifiers: boolean };
-  /** Data-only extensions to load (e.g. "delete_symbol" for the extensibility experiment). */
-  readonly extensions?: readonly string[];
 }
 
 const DEFAULT_EXPECT = (e: InstructionExample, isWrite: (op: string) => boolean): ExpectedDisposition => {
@@ -75,7 +72,6 @@ export const nluSuite: Suite = {
     const base = APPROACHES[config.approach];
     if (!base) throw new Error(`Unknown approach "${config.approach}"`);
     const pipeline: PipelineConfig = { ...base, ...(config.overrides ?? {}) };
-    const extension = extensionFor(config.extensions ?? []);
 
     const setupStart = performance.now();
     const interpreters = new Map<string, Interpreter>();
@@ -85,11 +81,7 @@ export const nluSuite: Suite = {
       if (!interpreter) {
         const vocabulary = vocabularyId ? context.vocabularies.get(vocabularyId) : undefined;
         if (vocabularyId && !vocabulary) throw new Error(`Unknown vocabulary "${vocabularyId}"`);
-        interpreter = createInterpreter({
-          config: pipeline,
-          ...(vocabulary ? { vocabulary } : {}),
-          ...(extension ? { lexicon: extension.lexicon, extraOperations: extension.operations } : {}),
-        });
+        interpreter = createInterpreter({ config: pipeline, ...(vocabulary ? { vocabulary } : {}) });
         interpreters.set(key, interpreter);
       }
       return interpreter;
