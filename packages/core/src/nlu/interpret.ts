@@ -3,11 +3,22 @@ import type { OperationDescriptor } from "../operations/types.js";
 import type { Binding, Plan } from "../plan/types.js";
 import { validatePlan } from "../plan/validate.js";
 import { decide } from "../policy/policy.js";
-import { analyzeClause, CODE_SIGNALS, extractSlots, splitClauses, type ClauseAnalysis, type ExtractedSlots } from "./analyze.js";
+import {
+  analyzeClause,
+  CODE_SIGNALS,
+  extractSlots,
+  findNameLiteral,
+  splitClauses,
+  type ClauseAnalysis,
+  type ExtractedSlots,
+} from "./analyze.js";
 import { DEFAULT_PIPELINE, type PipelineConfig } from "./config.js";
+import { lemmatize } from "./lemma.js";
 import { SHORTHAND } from "./lexicon/function-words.js";
-import { compileLexicon, DEFAULT_LEXICON_DATA, rankOperations, type LexiconData } from "./lexicon/index.js";
-import { normalize, tokenize, type Token } from "./text.js";
+import { compileLexicon, DEFAULT_LEXICON_DATA, lexiconWords, rankOperations, type LexiconData } from "./lexicon/index.js";
+import { GENERAL_WORDS } from "./lexicon/words.js";
+import { createSpellingCorrector } from "./spell/corrector.js";
+import { normalize, splitIdentifier, tokenize, type Token } from "./text.js";
 import type { Correction, EditorContext, InterpretedStep, Interpretation, SlotValue, Vocabulary } from "./types.js";
 
 export interface InterpreterOptions {
@@ -48,15 +59,44 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
   const lexicon = compileLexicon(options.lexicon ?? DEFAULT_LEXICON_DATA);
   const registry = createCatalogRegistry(options.extraOperations);
   const signatures = new Map(lexicon.signatures.map((s) => [s.operation, s]));
-  if (config.spelling !== "none" || config.lemmatize || config.linking) {
-    throw new Error(`Pipeline ${config.id}: stage not implemented yet`);
-  }
+  if (config.linking) throw new Error(`Pipeline ${config.id}: linking not implemented yet`);
+
+  const conceptWords = lexiconWords(lexicon);
+  const projectWords = options.vocabulary ? vocabularyWords(options.vocabulary) : undefined;
+  const corrector =
+    config.spelling === "none"
+      ? undefined
+      : createSpellingCorrector({
+          mode: config.spelling,
+          confusionSets: config.confusionSets,
+          phonetic: config.phonetic,
+          lexiconWords: conceptWords,
+          generalWords: GENERAL_WORDS,
+          ...(config.projectFirst && projectWords ? { projectWords } : {}),
+        });
+  const generalWords = new Set(GENERAL_WORDS);
+  const knownWord = corrector ? (w: string) => corrector.isKnown(w) : (w: string) => generalWords.has(w);
 
   function interpret(text: string, editor: EditorContext = {}): Interpretation {
     void editor;
     const trace: string[] = [];
-    const corrections: Correction[] = [];
-    const tokens = expandShorthand(tokenize(normalize(text)));
+    let corrections: Correction[] = [];
+    let tokens = expandShorthand(tokenize(normalize(text)));
+
+    // Spelling (names given with "called X" are never corrected)
+    if (corrector) {
+      const literal = findNameLiteral(tokens);
+      const result = corrector.correct(tokens, new Set(literal?.indices ?? []));
+      tokens = result.tokens;
+      corrections = result.corrections;
+      if (corrections.length > 0) trace.push(`corrections: ${corrections.map((c) => `${c.from}→${c.to} (${c.source} ${c.cost})`).join(", ")}`);
+    }
+    // Lemmatization (affects lookup forms only; surface text is kept for slot values)
+    if (config.lemmatize) {
+      tokens = tokens.map((t) =>
+        t.kind === "word" && !t.protected ? { ...t, norm: lemmatize(t.norm, (w) => conceptWords.has(w), knownWord) } : t,
+      );
+    }
     trace.push(`tokens: ${tokens.map((t) => (t.kind === "word" ? t.norm : `[${t.text}]`)).join(" ")}`);
 
     // Clauses → ranked operations → slot text
@@ -174,6 +214,15 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
   }
 
   return { config, interpret };
+}
+
+/** Words making up the project's identifiers (for project-aware spelling correction). */
+export function vocabularyWords(vocabulary: Vocabulary): Set<string> {
+  const out = new Set<string>();
+  for (const s of vocabulary.symbols) {
+    for (const part of [...splitIdentifier(s.name), ...(s.container ? splitIdentifier(s.container) : [])]) out.add(part);
+  }
+  return out;
 }
 
 function omitTarget<T extends Record<string, unknown>>(inputs: T): T {

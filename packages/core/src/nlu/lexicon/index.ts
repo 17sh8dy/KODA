@@ -46,6 +46,11 @@ export function compileLexicon(data: LexiconData = DEFAULT_LEXICON_DATA): Compil
   return { words, phrases, ancestors, signatures: data.signatures };
 }
 
+/** Concept words of a lexicon data set (for tools such as the spelling benchmark). */
+export function lexiconWordsFor(data: LexiconData = DEFAULT_LEXICON_DATA): Set<string> {
+  return lexiconWords(compileLexicon(data));
+}
+
 /** All words and phrase words the lexicon knows (for the spelling dictionary). */
 export function lexiconWords(lexicon: CompiledLexicon): Set<string> {
   const out = new Set(lexicon.words.keys());

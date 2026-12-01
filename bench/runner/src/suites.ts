@@ -1,4 +1,5 @@
 import { nluSuite } from "./suites/nlu.js";
+import { spellingSuite } from "./suites/spelling.js";
 import type { Suite } from "./suites/types.js";
 
 export type { Metrics, Suite, SuiteContext, SuiteResult } from "./suites/types.js";
@@ -27,4 +28,4 @@ export const smokeSuite: Suite = {
 };
 
 /** Suites by kind (`kind` in bench/suites/<id>/config.json). */
-export const SUITES: ReadonlyMap<string, Suite> = new Map([smokeSuite, nluSuite].map((s) => [s.kind, s]));
+export const SUITES: ReadonlyMap<string, Suite> = new Map([smokeSuite, nluSuite, spellingSuite].map((s) => [s.kind, s]));

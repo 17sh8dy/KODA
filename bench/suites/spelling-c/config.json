@@ -1,0 +1,11 @@
+{
+  "kind": "spelling",
+  "train": "bench/datasets/instructions/train",
+  "evaluation": "bench/datasets/instructions/dev",
+  "mode": "weighted",
+  "confusionSets": true,
+  "phonetic": true,
+  "projectFirst": true,
+  "rate": 0.15,
+  "passes": 10
+}
