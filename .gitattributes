@@ -1,0 +1,2 @@
+# Normalize line endings so dataset/config SHA-256 hashes are identical on every checkout.
+* text=auto eol=lf

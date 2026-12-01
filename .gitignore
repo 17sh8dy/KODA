@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.vscode-test/
+*.vsix
+
+# Held-out data must never live in this repository (see docs/heldout-dataset.md).
+# These patterns are a safety net, not the protection mechanism.
+heldout/
+*.heldout.*

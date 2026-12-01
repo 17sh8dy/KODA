@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "types": ["node"]
+  },
+  "include": [
+    "packages/*/test/**/*.ts",
+    "bench/runner/test/**/*.ts",
+    "scripts/test/**/*.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["packages/extension/test/integration/**"]
+}

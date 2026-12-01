@@ -1,0 +1,33 @@
+{
+  "name": "koda-workspace",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Koda: a deterministic (no AI model) code-intelligence experiment for VS Code.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/extension",
+    "bench/runner"
+  ],
+  "scripts": {
+    "build": "tsc -b && npm run build --workspace koda",
+    "typecheck": "tsc -b && tsc -p packages/extension --noEmit && tsc -p tsconfig.tests.json",
+    "check": "node scripts/check-boundaries.mjs && npm run typecheck",
+    "test": "vitest run",
+    "test:integration": "npm run test:integration --workspace koda",
+    "perf:extension": "npm run perf --workspace koda",
+    "bench": "node bench/runner/dist/cli.js",
+    "clean": "tsc -b --clean"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/vscode": "1.146.0",
+    "@vscode/test-electron": "3.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
