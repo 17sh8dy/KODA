@@ -94,7 +94,7 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
     // Lemmatization (affects lookup forms only; surface text is kept for slot values)
     if (config.lemmatize) {
       tokens = tokens.map((t) =>
-        t.kind === "word" && !t.protected ? { ...t, norm: lemmatize(t.norm, (w) => conceptWords.has(w), knownWord) } : t,
+        t.kind === "word" && !t.protected ? { ...t, norm: lemmatize(t.norm, (w) => lexicon.words.has(w), knownWord) } : t,
       );
     }
     trace.push(`tokens: ${tokens.map((t) => (t.kind === "word" ? t.norm : `[${t.text}]`)).join(" ")}`);

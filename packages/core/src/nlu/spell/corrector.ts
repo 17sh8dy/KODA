@@ -51,7 +51,8 @@ export function createSpellingCorrector(options: SpellingOptions): SpellingCorre
     const existing = entries.get(w);
     if (!existing || SOURCE_ORDER[source] < SOURCE_ORDER[existing.source]) entries.set(w, { source, rank });
   };
-  for (const w of options.lexiconWords) add(w, "lexicon", 0);
+  const lexiconSet = new Set([...options.lexiconWords].map((w) => w.toLowerCase()));
+  for (const w of lexiconSet) add(w, "lexicon", 0);
   options.generalWords.forEach((w, i) => add(w, "general", i));
   for (const w of options.projectWords ?? []) if (w.length >= 3) add(w, "project", 0);
 
@@ -91,9 +92,10 @@ export function createSpellingCorrector(options: SpellingOptions): SpellingCorre
       candidates = candidates.filter((c) => c.cost <= limit);
     }
     // Very short words: only correct towards lexicon words (e.g. "fx" → "fix").
-    if (word.length <= 2) candidates = candidates.filter((c) => entries.get(c.word)?.source === "lexicon");
-    // Short words collide easily ("rate" → "date"): towards general words, accept only one cheap typo.
-    if (word.length <= 4) candidates = candidates.filter((c) => entries.get(c.word)?.source !== "general" || c.cost <= 0.6);
+    if (word.length <= 2) candidates = candidates.filter((c) => lexiconSet.has(c.word));
+    // General words are a weaker prior than lexicon/project words: short words collide easily
+    // ("rate" → "date"), and long unknown words are often valid ("duration" → "education").
+    candidates = candidates.filter((c) => entries.get(c.word)?.source !== "general" || c.cost <= (word.length <= 4 ? 0.6 : 1.5));
     candidates.sort((a, b) => a.cost - b.cost || rankKey(a.word) - rankKey(b.word));
     const top = candidates[0];
     if (top) {

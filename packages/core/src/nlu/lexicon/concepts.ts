@@ -32,7 +32,9 @@ export const CONCEPTS: readonly ConceptDefinition[] = [
   { id: "FIND", words: ["find", "search", "show", "list", "display", "get"], phrases: ["look for", "look up", "show me"] },
   { id: "GOTO", words: ["go", "jump", "navigate", "open", "locate"], phrases: ["take me to", "go to", "jump to", "bring me to"] },
   { id: "USE", words: ["use", "usage", "reference", "refer", "call", "caller", "invoke", "invocation", "referenced"] },
-  { id: "DEFINE", words: ["definition", "define", "declare", "declaration", "source", "live"], phrases: ["defined in"] },
+  { id: "DEFINE", words: ["definition", "define", "declare", "declaration", "source", "live"] },
+  /** Added by clause analysis for identifier-like tokens (a symbol is being talked about). */
+  { id: "IDENT", words: [] },
   {
     id: "EXPLAIN",
     words: ["explain", "describe", "summarize", "summarise", "understand", "mean", "meaning", "purpose", "overview", "explanation"],

@@ -80,6 +80,8 @@ export const SIGNATURES: readonly OperationSignature[] = [
       { all: ["DEFINE"], none: ["USE", "EXPLAIN"], weight: 1 },
       { all: ["GOTO"], none: ["USE"], weight: 0.95 },
       { all: ["WHICH", "FILE"], none: ["USE"], weight: 0.8 },
+      { all: ["WHERE", "CODE_UNIT"], none: ["USE", "ERROR", "CREATE"], weight: 0.85 },
+      { all: ["WHERE", "IDENT"], none: ["USE", "ERROR", "CREATE"], weight: 0.85 },
       { all: ["WHERE"], none: ["USE", "ERROR"], weight: 0.6 },
       { all: ["FIND"], none: ["USE", "ERROR", "TEST"], weight: 0.45 },
     ],

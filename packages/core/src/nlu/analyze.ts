@@ -90,6 +90,8 @@ export interface ClauseAnalysis {
   readonly hits: readonly ConceptHit[];
   /** Hits outside argument spans (target phrases, purpose clauses). */
   readonly skeleton: readonly ConceptHit[];
+  /** Indices of kind nouns used as references to existing code ("this function"). */
+  readonly references: ReadonlySet<number>;
   readonly nameLiteral?: { readonly value: string; readonly indices: readonly number[] };
   /** Index where a relative/purpose clause starts ("that ...", "to <verb> ...", "for <-ing> ..."). */
   readonly purposeStart?: number;
@@ -103,10 +105,19 @@ export interface ClauseAnalysis {
 export function analyzeClause(tokens: readonly Token[], lexicon: CompiledLexicon, multiword: boolean): ClauseAnalysis {
   const nameLiteral = findNameLiteral(tokens);
   const hits = matchConcepts(tokens, lexicon, { multiword, ...(nameLiteral ? { skip: new Set(nameLiteral.indices) } : {}) });
+  tokens.forEach((t, i) => {
+    if (isNamey(t) && !nameLiteral?.indices.includes(i)) hits.push({ concept: "IDENT", start: i, end: i + 1 });
+  });
+  hits.sort((a, b) => a.start - b.start);
   const kindAt = (i: number) => hits.some((h) => h.start <= i && i < h.end && KIND_CONCEPTS.has(h.concept));
+  // "this function" / "this class" refers to existing code: an argument, never the thing to create.
+  const references = new Set<number>();
+  tokens.forEach((t, i) => {
+    if (t.norm === "this" && i + 1 < tokens.length && kindAt(i + 1)) references.add(i + 1);
+  });
 
   // Purpose/relative clause: after the first kind noun.
-  const firstKind = tokens.findIndex((_, i) => kindAt(i));
+  const firstKind = tokens.findIndex((_, i) => kindAt(i) && !references.has(i));
   let purposeStart: number | undefined;
   if (firstKind >= 0) {
     for (let j = firstKind + 1; j < tokens.length; j++) {
@@ -130,6 +141,7 @@ export function analyzeClause(tokens: readonly Token[], lexicon: CompiledLexicon
   // Argument spans: prepositional phrases ending in a kind noun, identifier or editor reference.
   const excluded = new Array<boolean>(tokens.length).fill(false);
   if (purposeStart !== undefined) for (let j = purposeStart; j < tokens.length; j++) excluded[j] = true;
+  for (const r of references) excluded[r] = excluded[r - 1] = true;
   tokens.forEach((t, p) => {
     if (!PREPOSITIONS.has(t.norm)) return;
     for (let q = p + 1; q < Math.min(tokens.length, p + 6); q++) {
@@ -151,6 +163,7 @@ export function analyzeClause(tokens: readonly Token[], lexicon: CompiledLexicon
     tokens,
     hits,
     skeleton,
+    references,
     ...(nameLiteral ? { nameLiteral } : {}),
     ...(purposeStart !== undefined ? { purposeStart } : {}),
     ...(editorRef ? { editorRef } : {}),
@@ -187,7 +200,7 @@ export function extractSlots(
   if ("name" in inputs) {
     let name = analysis.nameLiteral?.value;
     const kind = signature?.objectKind;
-    const k = kind ? tokens.findIndex((_, i) => conceptsAt(i).includes(kind)) : -1;
+    const k = kind ? tokens.findIndex((_, i) => conceptsAt(i).includes(kind) && !analysis.references.has(i)) : -1;
     if (!name && k >= 0) {
       const after = tokens[k + 1];
       const before = tokens[k - 1];
@@ -201,6 +214,7 @@ export function extractSlots(
         before &&
         before.kind === "word" &&
         !isStop(before) &&
+        !EDITOR_REFS.has(before.norm) &&
         !ADJECTIVES.has(before.norm) &&
         !KIND_WORDS.has(before.norm) &&
         conceptsAt(k - 1).length === 0
