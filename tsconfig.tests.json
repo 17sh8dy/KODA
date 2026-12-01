@@ -9,7 +9,7 @@
     "packages/*/test/**/*.ts",
     "bench/runner/test/**/*.ts",
     "scripts/test/**/*.ts",
-    "vitest.config.ts"
+    "vitest.config.mts"
   ],
   "exclude": ["packages/extension/test/integration/**"]
 }

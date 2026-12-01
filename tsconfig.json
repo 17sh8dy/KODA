@@ -1,7 +1,6 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "bench/runner" }
+    { "path": "packages/core" }
   ]
 }

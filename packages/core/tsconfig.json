@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    // No Node or DOM globals: core is pure computation (ADR 0003).
+    "types": [],
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}

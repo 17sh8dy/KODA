@@ -1,0 +1,19 @@
+{
+  "name": "@koda/core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Koda core: plans, operations and confidence/safety policy. No runtime dependencies; no Node or VS Code APIs.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}
