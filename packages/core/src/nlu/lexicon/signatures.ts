@@ -12,6 +12,8 @@ export interface SignaturePattern {
 
 export interface OperationSignature {
   readonly operation: string;
+  /** Short verb phrase used in clarification questions ("create a class"). */
+  readonly phrase: string;
   readonly patterns: readonly SignaturePattern[];
   /** Kind of the object this operation creates, used to find a name next to that noun. */
   readonly objectKind?: string;
@@ -24,6 +26,7 @@ export interface OperationSignature {
 export const SIGNATURES: readonly OperationSignature[] = [
   {
     operation: "create_function",
+    phrase: "create a function",
     objectKind: "FUNCTION",
     patterns: [
       { all: ["CREATE", "FUNCTION"], none: ["TEST"], weight: 1 },
@@ -32,6 +35,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "create_class",
+    phrase: "create a class",
     objectKind: "CLASS",
     patterns: [
       { all: ["CREATE", "CLASS"], none: ["TEST", "METHOD", "FIELD"], weight: 1 },
@@ -40,6 +44,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "add_method",
+    phrase: "add a method",
     objectKind: "METHOD",
     targetKinds: ["class", "interface"],
     patterns: [
@@ -49,6 +54,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "add_field",
+    phrase: "add a field",
     objectKind: "FIELD",
     targetKinds: ["class", "interface"],
     patterns: [
@@ -58,6 +64,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "add_feature",
+    phrase: "add a feature",
     ignoreTarget: true,
     patterns: [
       { all: ["CREATE", "FEATURE"], none: ["TEST"], weight: 1 },
@@ -67,6 +74,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "find_usages",
+    phrase: "find its usages",
     patterns: [
       { all: ["USE"], none: ["OPTIMIZE", "INSTEAD"], weight: 0.9 },
       { all: ["FIND", "USE"], none: ["OPTIMIZE"], weight: 1 },
@@ -76,6 +84,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "find_definition",
+    phrase: "go to its definition",
     patterns: [
       { all: ["DEFINE"], none: ["USE", "EXPLAIN"], weight: 1 },
       { all: ["GOTO"], none: ["USE"], weight: 0.95 },
@@ -88,6 +97,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "explain_code",
+    phrase: "explain the code",
     patterns: [
       { all: ["EXPLAIN"], none: ["ERROR"], weight: 1 },
       { all: ["HOW", "WORK"], none: ["ERROR"], weight: 0.9 },
@@ -97,6 +107,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "explain_error",
+    phrase: "explain the error",
     patterns: [
       { all: ["EXPLAIN", "ERROR"], weight: 1 },
       { all: ["WHY", "ERROR"], weight: 1 },
@@ -106,6 +117,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "fix_error",
+    phrase: "fix the error",
     patterns: [
       { all: ["FIX"], weight: 1 },
       { all: ["ERROR"], none: ["EXPLAIN", "WHY", "WHAT", "HOW"], weight: 0.5 },
@@ -113,6 +125,7 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "rename_symbol",
+    phrase: "rename it",
     patterns: [
       { all: ["RENAME"], weight: 1 },
       { all: ["CHANGE", "NAME"], weight: 1 },
@@ -121,11 +134,12 @@ export const SIGNATURES: readonly OperationSignature[] = [
   },
   {
     operation: "optimize_performance",
+    phrase: "make it faster",
     patterns: [
       { all: ["OPTIMIZE"], weight: 1 },
       { all: ["IMPROVE"], none: ["NAME"], weight: 0.4 },
     ],
   },
-  { operation: "generate_tests", patterns: [{ all: ["TEST"], weight: 1 }] },
-  { operation: "unsupported", patterns: [{ all: ["OUT_OF_SCOPE"], weight: 1 }] },
+  { operation: "generate_tests", phrase: "write tests", patterns: [{ all: ["TEST"], weight: 1 }] },
+  { operation: "unsupported", phrase: "do something outside code", patterns: [{ all: ["OUT_OF_SCOPE"], weight: 1 }] },
 ];

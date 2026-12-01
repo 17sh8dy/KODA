@@ -31,7 +31,7 @@ export const AUX = set(
 );
 export const PREPOSITIONS = set("to for in of on from with into inside within at by about between over under as");
 export const FILLERS = set(
-  "please just also then again now so ok okay hey kindly really actually maybe too very more less much quick quickly some thanks thank",
+  "please just also then again now so ok okay hey kindly really actually maybe too very more less much quick quickly some thanks thank something anything everything nothing someone somewhere",
 );
 export const QUESTION_WORDS = set("what how why where who whom which");
 export const COORDINATORS = set("and then also");

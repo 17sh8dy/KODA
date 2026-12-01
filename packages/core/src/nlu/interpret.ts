@@ -12,7 +12,9 @@ import {
   type ClauseAnalysis,
   type ExtractedSlots,
 } from "./analyze.js";
+import { clarify } from "./clarify.js";
 import { DEFAULT_PIPELINE, type PipelineConfig } from "./config.js";
+import { createLinker } from "./link.js";
 import { lemmatize } from "./lemma.js";
 import { SHORTHAND } from "./lexicon/function-words.js";
 import { compileLexicon, DEFAULT_LEXICON_DATA, lexiconWords, rankOperations, type LexiconData } from "./lexicon/index.js";
@@ -59,7 +61,11 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
   const lexicon = compileLexicon(options.lexicon ?? DEFAULT_LEXICON_DATA);
   const registry = createCatalogRegistry(options.extraOperations);
   const signatures = new Map(lexicon.signatures.map((s) => [s.operation, s]));
-  if (config.linking) throw new Error(`Pipeline ${config.id}: linking not implemented yet`);
+  // Linking needs a project vocabulary; without one, symbol mentions stay unverified text.
+  const linker =
+    config.linking && options.vocabulary
+      ? createLinker(options.vocabulary, { threshold: config.linkThreshold, margin: config.linkMargin })
+      : undefined;
 
   const conceptWords = lexiconWords(lexicon);
   const projectWords = options.vocabulary ? vocabularyWords(options.vocabulary) : undefined;
@@ -77,8 +83,22 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
   const generalWords = new Set(GENERAL_WORDS);
   const knownWord = corrector ? (w: string) => corrector.isKnown(w) : (w: string) => generalWords.has(w);
 
+  /** Resolves symbol mentions against the project and editor references against the editor (E). */
+  function linkSlots(extracted: ExtractedSlots, operation: string, editor: EditorContext): ExtractedSlots {
+    if (!config.linking) return extracted;
+    const slots = { ...extracted.slots };
+    const target = slots.target;
+    if (target?.kind === "symbol" && linker) {
+      const result = linker.link(extracted.targetWords, extracted.kindHints, signatures.get(operation)?.targetKinds);
+      slots.target = { ...target, candidates: result.candidates, ...(result.resolved ? { resolved: result.resolved } : {}) };
+    } else if (target?.kind === "editor") {
+      const value = target.ref === "file" ? editor.file : editor.selection;
+      slots.target = { ...target, ...(value ? { resolved: value } : {}) };
+    }
+    return { ...extracted, slots };
+  }
+
   function interpret(text: string, editor: EditorContext = {}): Interpretation {
-    void editor;
     const trace: string[] = [];
     let corrections: Correction[] = [];
     let tokens = expandShorthand(tokenize(normalize(text)));
@@ -111,7 +131,10 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
       trace.push(`clause "${clause.map((t) => t.text).join(" ")}": concepts {${[...concepts].join(", ")}} → ${ranked.map((r) => `${r.operation}:${r.score}`).join(", ") || "none"}`);
       const top = ranked[0];
       if (!top) {
-        const codeSignal = analysis.hits.some((h) => CODE_SIGNALS.has(h.concept)) || analysis.hasIdentifier;
+        const codeSignal =
+          analysis.hits.some((h) => CODE_SIGNALS.has(h.concept)) ||
+          analysis.hasIdentifier ||
+          (linker !== undefined && clause.some((t) => t.kind === "word" && t.norm.length >= 3 && linker.mentions(t.norm)));
         if (codeSignal) unknownClauses++;
         else unsupportedClauses++;
         continue;
@@ -133,7 +156,11 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
         margin: top.score - (runnerUp?.score ?? 0),
         ...(runnerUp ? { runnerUp: runnerUp.operation } : {}),
         analysis,
-        extracted: extractSlots(analysis, top.operation, signature?.ignoreTarget ? omitTarget(descriptor.inputs) : descriptor.inputs, signature),
+        extracted: linkSlots(
+          extractSlots(analysis, top.operation, signature?.ignoreTarget ? omitTarget(descriptor.inputs) : descriptor.inputs, signature),
+          top.operation,
+          editor,
+        ),
       });
     }
 
@@ -167,7 +194,13 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
     const unresolved: string[] = [];
     for (const step of steps) {
       for (const [name, spec] of Object.entries(registry.get(step.operation)?.inputs ?? {})) {
-        if (!step.slots[name] && !spec.optional) unresolved.push(`${step.id}.${name}`);
+        const slot = step.slots[name];
+        if (!slot) {
+          if (!spec.optional) unresolved.push(`${step.id}.${name}`);
+        } else if ((slot.kind === "symbol" && linker && !slot.resolved) || (slot.kind === "editor" && config.linking && !slot.resolved)) {
+          // An explicit reference that could not be resolved is unresolved even for optional slots.
+          unresolved.push(`${step.id}.${name}`);
+        }
       }
     }
     if (steps.length > 0 && (unsupportedClauses > 0 || unknownClauses > 0)) unresolved.push("request");
@@ -198,8 +231,13 @@ export function createInterpreter(options: InterpreterOptions = {}): Interpreter
       config.policy,
     );
     trace.push(`confidence ${round(confidence)}, margin ${round(margin)} → ${decision.disposition}`);
+    const clarification =
+      config.linking && decision.disposition === "clarify"
+        ? clarify({ steps, unresolved, lowConfidence: decision.reasons.some((r) => r.code !== "unresolved_slots"), signatures })
+        : undefined;
 
     return {
+      ...(clarification ? { clarification } : {}),
       text,
       steps,
       unsupported,

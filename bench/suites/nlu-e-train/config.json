@@ -1,0 +1,6 @@
+{
+  "kind": "nlu",
+  "train": "bench/datasets/instructions/train",
+  "evaluation": "bench/datasets/instructions/train",
+  "approach": "E"
+}
