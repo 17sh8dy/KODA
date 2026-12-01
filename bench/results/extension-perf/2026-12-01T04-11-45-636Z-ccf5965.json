@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "suite": "extension-perf",
+    "commit": "ccf5965a1833ab01c6e577e3c89ca2b0be5fba72",
+    "dirty": false,
+    "reproducible": true,
+    "runs": 5
+  },
+  "metrics": {
+    "bundleBytes": 5121,
+    "bundleGzipBytes": 2354,
+    "mediaBytes": 3157
+  },
+  "timings": {
+    "moduleEvalMs": {
+      "median": 1.224,
+      "max": 1.544,
+      "samples": 5
+    },
+    "hostGapMs": {
+      "median": 43.258,
+      "max": 62.385,
+      "samples": 5
+    },
+    "activateMs": {
+      "median": 0.747,
+      "max": 0.83,
+      "samples": 5
+    },
+    "sidebarReadyMs": {
+      "median": 164.978,
+      "max": 329.625,
+      "samples": 5
+    },
+    "backgroundInitMs": {
+      "median": 8.515,
+      "max": 12.904,
+      "samples": 5
+    }
+  },
+  "goals": {
+    "activateMsMedian": {
+      "goal": 50,
+      "actual": 0.747,
+      "met": true
+    },
+    "bundleBytes": {
+      "goal": 153600,
+      "actual": 5121,
+      "met": true
+    }
+  },
+  "environment": {
+    "timestamp": "2026-12-01T04:11:45.636Z",
+    "devNode": "v24.15.0",
+    "extensionHost": {
+      "node": "24.22.1",
+      "electron": "43.8.10",
+      "vscode": "1.148.0"
+    },
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26300",
+    "cpuModel": "AMD Ryzen 9 5950X 16-Core Processor",
+    "cpuCount": 32
+  }
+}

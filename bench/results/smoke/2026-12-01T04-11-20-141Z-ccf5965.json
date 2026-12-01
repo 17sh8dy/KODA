@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "suite": "smoke",
+    "runnerVersion": "0.0.1",
+    "coreVersion": "0.0.1",
+    "commit": "ccf5965a1833ab01c6e577e3c89ca2b0be5fba72",
+    "dirty": false,
+    "reproducible": true,
+    "heldout": false,
+    "config": {
+      "train": "bench/datasets/instructions/train",
+      "evaluation": "bench/datasets/instructions/dev"
+    },
+    "configSha256": "109f8bc1bfd995fcac62fa7b0ee2744bfe19c22c4ffef6800f4ed1bb571c9690",
+    "datasets": [
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/seed.jsonl",
+        "sha256": "743f93ab30fa93f73d4f0d50f85f8fe9f4cc091109fd27d829374cbfeb75961e"
+      },
+      {
+        "split": "evaluation",
+        "file": "bench/datasets/instructions/dev/seed.jsonl",
+        "sha256": "5a468835924b8d95f99597103f45c2675c6d5d55811a2d6e32f23e8718ab5c9f"
+      }
+    ],
+    "seed": 0
+  },
+  "metrics": {
+    "trainExamples": 25,
+    "evalExamples": 12,
+    "majorityIntent": "create_class",
+    "accuracy": 0.08333333333333333
+  },
+  "timings": {
+    "loadMs": 1.355,
+    "suiteMs": 6.594,
+    "totalMs": 93.124
+  },
+  "environment": {
+    "timestamp": "2026-12-01T04:11:20.141Z",
+    "node": "v24.15.0",
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26300",
+    "cpuModel": "AMD Ryzen 9 5950X 16-Core Processor",
+    "cpuCount": 32
+  }
+}
