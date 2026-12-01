@@ -36,6 +36,12 @@ describe("interpreter (approach D: frames and multi-step)", () => {
     expect(d.interpret("add a reset method to this class").steps[0]?.operation).toBe("add_method");
   });
 
+  it("keeps gerund purpose clauses out of the request, even for lexicon verbs", () => {
+    const r = d.interpret("give ProductRepository a method for deleting products");
+    expect(r.steps[0]?.operation).toBe("add_method");
+    expect(r.steps[0]?.slots.purpose).toEqual({ kind: "text", text: "deleting products" });
+  });
+
   it("merges a statement and a request about the same thing", () => {
     const r = d.interpret("the login method is broken, fix it");
     expect(r.steps).toHaveLength(1);

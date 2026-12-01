@@ -131,7 +131,8 @@ export function analyzeClause(tokens: readonly Token[], lexicon: CompiledLexicon
         purposeStart = j;
         break;
       }
-      if (t.norm === "for" && next && next.kind === "word" && /ing$/.test(next.norm)) {
+      // Gerunds are checked on the surface form ("deleting"), not the lemma ("delete").
+      if (t.norm === "for" && next && next.kind === "word" && /ing$/i.test(next.text)) {
         purposeStart = j;
         break;
       }
