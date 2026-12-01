@@ -5,6 +5,8 @@ out/
 *.tsbuildinfo
 .vscode-test/
 *.vsix
+# Per-example benchmark rows (development data only; regenerate with --details)
+*.details.jsonl
 
 # Held-out data must never live in this repository (see docs/heldout-dataset.md).
 # These patterns are a safety net, not the protection mechanism.

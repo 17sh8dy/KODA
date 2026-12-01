@@ -1,4 +1,5 @@
 {
+  "kind": "smoke",
   "train": "bench/datasets/instructions/train",
   "evaluation": "bench/datasets/instructions/dev"
 }

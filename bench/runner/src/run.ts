@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, release } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -8,19 +8,23 @@ import { gitState } from "./git.js";
 import { canonicalJson, sha256 } from "./hash.js";
 import { appendLedger, resolveHeldoutDir } from "./heldout.js";
 import { SUITES, type Metrics } from "./suites.js";
+import { loadVocabularies } from "./vocabulary.js";
 
-export const RUNNER_VERSION = "0.0.1";
-export const RECORD_SCHEMA_VERSION = 1;
+export const RUNNER_VERSION = "0.2.0";
+export const RECORD_SCHEMA_VERSION = 2;
 
 export interface SuiteConfig {
+  /** Which suite implementation runs (bench/runner/src/suites.ts). */
+  readonly kind: string;
   /** Training split directory, relative to the repository root. */
   readonly train: string;
   /** Development evaluation split directory, relative to the repository root. */
   readonly evaluation: string;
+  readonly [key: string]: unknown;
 }
 
 export interface DatasetIdentity {
-  readonly split: "train" | "evaluation" | "heldout";
+  readonly split: "train" | "evaluation" | "heldout" | "vocabulary";
   /** Repo-relative POSIX path for development data; file name only for held-out data. */
   readonly file: string;
   readonly sha256: string;
@@ -43,7 +47,7 @@ export interface RunRecord {
     readonly seed: number;
   };
   readonly metrics: Metrics;
-  readonly timings: { readonly loadMs: number; readonly suiteMs: number; readonly totalMs: number };
+  readonly timings: Readonly<Record<string, number>>;
   readonly environment: {
     readonly timestamp: string;
     readonly node: string;
@@ -56,53 +60,75 @@ export interface RunRecord {
 }
 
 export interface RunOptions {
+  /** Suite id: a directory name under bench/suites. */
   readonly suite: string;
   readonly repoRoot: string;
   readonly seed?: number;
   readonly heldout?: { readonly dirFlag?: string | undefined; readonly dirEnv?: string | undefined };
   /** Where records and the held-out ledger are written. Defaults to `<repo>/bench/results`. */
   readonly resultsDir?: string;
+  /** Write per-example rows next to the record (development data only). */
+  readonly details?: boolean;
 }
 
-export function runBenchmark(options: RunOptions): { record: RunRecord; recordPath: string } {
+/** Suite ids found under bench/suites, sorted. */
+export function listSuites(repoRoot: string): string[] {
+  const dir = join(repoRoot, "bench", "suites");
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, "config.json")))
+    .map((d) => d.name)
+    .sort();
+}
+
+export function runBenchmark(options: RunOptions): { record: RunRecord; recordPath: string; detailsPath?: string } {
   const start = performance.now();
-  const suite = SUITES.get(options.suite);
-  if (!suite) throw new Error(`Unknown suite "${options.suite}". Available: ${[...SUITES.keys()].join(", ")}`);
+  const isHeldout = options.heldout !== undefined;
+  if (isHeldout && options.details) throw new Error("--details is not available for held-out runs (aggregate output only).");
 
   const repoRoot = resolve(options.repoRoot);
-  const configText = readFileSync(join(repoRoot, "bench", "suites", suite.id, "config.json"), "utf8");
-  const config = JSON.parse(configText) as SuiteConfig;
-  const isHeldout = options.heldout !== undefined;
+  const suiteDir = join(repoRoot, "bench", "suites", options.suite);
+  if (!existsSync(join(suiteDir, "config.json"))) {
+    throw new Error(`Unknown suite "${options.suite}". Available: ${listSuites(repoRoot).join(", ")}`);
+  }
+  const config = JSON.parse(readFileSync(join(suiteDir, "config.json"), "utf8")) as SuiteConfig;
+  const suite = SUITES.get(config.kind);
+  if (!suite) throw new Error(`Suite "${options.suite}" has unknown kind "${config.kind}"`);
 
   const train = loadDataset(join(repoRoot, config.train));
   const evaluation = isHeldout
-    ? loadDataset(
-        resolveHeldoutDir({
-          requested: true,
-          dirFlag: options.heldout?.dirFlag,
-          dirEnv: options.heldout?.dirEnv,
-          repoRoot,
-        }),
-      )
+    ? loadDataset(resolveHeldoutDir({ requested: true, dirFlag: options.heldout?.dirFlag, dirEnv: options.heldout?.dirEnv, repoRoot }))
     : loadDataset(join(repoRoot, config.evaluation));
+  const vocabularies = loadVocabularies(join(repoRoot, "bench", "fixtures", "vocabularies"));
   const loaded = performance.now();
 
+  const resultsDir = options.resultsDir ?? join(repoRoot, "bench", "results");
+  const timestamp = new Date().toISOString();
+  const git = gitState(repoRoot);
+  const stamp = timestamp.replace(/[:.]/g, "-");
+  const name = `${stamp}-${git.commit?.slice(0, 7) ?? "nogit"}${isHeldout ? "-heldout" : ""}`;
+  mkdirSync(join(resultsDir, options.suite), { recursive: true });
+  const detailsPath = options.details ? join(resultsDir, options.suite, `${name}.details.jsonl`) : undefined;
+  if (detailsPath) writeFileSync(detailsPath, "");
+
   const seed = options.seed ?? 0;
-  const metrics = suite.run({ train, evaluation, seed });
+  const result = suite.run({
+    config,
+    train,
+    evaluation,
+    vocabularies: vocabularies.byId,
+    seed,
+    ...(detailsPath ? { details: (row: unknown) => appendFileSync(detailsPath, JSON.stringify(row) + "\n") } : {}),
+  });
   const finished = performance.now();
 
-  const git = gitState(repoRoot);
+  const rel = (path: string) => relative(repoRoot, path).split(sep).join("/");
   const describe = (split: DatasetIdentity["split"], dataset: Dataset): DatasetIdentity[] =>
-    dataset.files.map((f) => ({
-      split,
-      file: split === "heldout" ? f.name : relative(repoRoot, f.path).split(sep).join("/"),
-      sha256: f.sha256,
-    }));
+    dataset.files.map((f) => ({ split, file: split === "heldout" ? f.name : rel(f.path), sha256: f.sha256 }));
 
   const record: RunRecord = {
     schemaVersion: RECORD_SCHEMA_VERSION,
     identity: {
-      suite: suite.id,
+      suite: options.suite,
       runnerVersion: RUNNER_VERSION,
       coreVersion: CORE_VERSION,
       commit: git.commit,
@@ -111,17 +137,22 @@ export function runBenchmark(options: RunOptions): { record: RunRecord; recordPa
       heldout: isHeldout,
       config,
       configSha256: sha256(canonicalJson(config)),
-      datasets: [...describe("train", train), ...describe(isHeldout ? "heldout" : "evaluation", evaluation)],
+      datasets: [
+        ...describe("train", train),
+        ...describe(isHeldout ? "heldout" : "evaluation", evaluation),
+        ...vocabularies.files.map((f) => ({ split: "vocabulary" as const, file: rel(f.path), sha256: f.sha256 })),
+      ],
       seed,
     },
-    metrics,
+    metrics: result.metrics,
     timings: {
       loadMs: round(loaded - start),
       suiteMs: round(finished - loaded),
       totalMs: round(performance.now() - start),
+      ...(result.timings ?? {}),
     },
     environment: {
-      timestamp: new Date().toISOString(),
+      timestamp,
       node: process.version,
       platform: process.platform,
       arch: process.arch,
@@ -131,25 +162,21 @@ export function runBenchmark(options: RunOptions): { record: RunRecord; recordPa
     },
   };
 
-  const resultsDir = options.resultsDir ?? join(repoRoot, "bench", "results");
-  const stamp = record.environment.timestamp.replace(/[:.]/g, "-");
-  const name = `${stamp}-${git.commit?.slice(0, 7) ?? "nogit"}${isHeldout ? "-heldout" : ""}.json`;
-  const recordPath = join(resultsDir, suite.id, name);
-  mkdirSync(join(resultsDir, suite.id), { recursive: true });
+  const recordPath = join(resultsDir, options.suite, `${name}.json`);
   writeFileSync(recordPath, JSON.stringify(record, null, 2) + "\n", "utf8");
 
   if (isHeldout) {
     appendLedger(join(resultsDir, "heldout-ledger.jsonl"), {
-      timestamp: record.environment.timestamp,
-      suite: suite.id,
+      timestamp,
+      suite: options.suite,
       commit: git.commit,
       dirty: git.dirty,
       configSha256: record.identity.configSha256,
-      datasets: record.identity.datasets,
-      metrics,
+      datasets: record.identity.datasets.filter((d) => d.split === "heldout"),
+      metrics: result.metrics,
     });
   }
-  return { record, recordPath };
+  return { record, recordPath, ...(detailsPath ? { detailsPath } : {}) };
 }
 
 /** Human-readable summary. Contains only identity and aggregate metrics. */
@@ -160,7 +187,7 @@ export function formatSummary(record: RunRecord, recordPath: string): string {
     `commit       ${identity.commit?.slice(0, 12) ?? "none"}${identity.dirty ? " (dirty)" : ""}`,
     `reproducible ${identity.reproducible}`,
     `config       ${identity.configSha256.slice(0, 12)}  seed ${identity.seed}`,
-    ...Object.entries(record.metrics).map(([k, v]) => `  ${k.padEnd(14)} ${v}`),
+    ...Object.entries(record.metrics).map(([k, v]) => `  ${k.padEnd(28)} ${v}`),
     `total        ${record.timings.totalMs} ms`,
     `record       ${recordPath}`,
   ];

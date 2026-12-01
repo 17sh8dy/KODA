@@ -23,3 +23,13 @@ export type {
   SymbolKind,
   Vocabulary,
 } from "./nlu/types.js";
+export { createInterpreter } from "./nlu/interpret.js";
+export type { Interpreter, InterpreterOptions } from "./nlu/interpret.js";
+export { APPROACHES, DEFAULT_PIPELINE } from "./nlu/config.js";
+export type { PipelineConfig } from "./nlu/config.js";
+export { DEFAULT_LEXICON_DATA, extendLexicon } from "./nlu/lexicon/index.js";
+export type { LexiconData } from "./nlu/lexicon/index.js";
+export type { ConceptDefinition } from "./nlu/lexicon/concepts.js";
+export type { OperationSignature, SignaturePattern } from "./nlu/lexicon/signatures.js";
+export { normalize, tokenize, splitIdentifier, stem } from "./nlu/text.js";
+export type { Token } from "./nlu/text.js";
