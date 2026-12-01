@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "description": "Koda: a deterministic (no AI model) code-intelligence experiment for VS Code.",
   "license": "UNLICENSED",
+  "type": "module",
   "engines": {
     "node": ">=24.0.0"
   },
