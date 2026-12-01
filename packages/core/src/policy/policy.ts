@@ -3,6 +3,7 @@ import type { Effect } from "../operations/types.js";
 export type Disposition = "execute" | "preview" | "clarify" | "refuse";
 
 export type ReasonCode =
+  | "unsupported_request"
   | "contradiction"
   | "unresolved_slots"
   | "low_confidence"
@@ -25,6 +26,8 @@ export interface Assessment {
   readonly unresolvedSlots: readonly string[];
   /** Mutually incompatible requirements detected in the request. */
   readonly contradictions: readonly string[];
+  /** The request is outside what Koda handles (e.g. not about code). */
+  readonly unsupported: boolean;
   readonly effect: Effect;
 }
 
@@ -59,6 +62,9 @@ export function decide(assessment: Assessment, config: PolicyConfig = DEFAULT_PO
     throw new RangeError(`Invalid effect "${String(assessment.effect)}"`);
   }
 
+  if (assessment.unsupported) {
+    return { disposition: "refuse", reasons: [{ code: "unsupported_request" }] };
+  }
   if (assessment.contradictions.length > 0) {
     return {
       disposition: "refuse",

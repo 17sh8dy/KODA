@@ -6,6 +6,7 @@ const confident = (effect: Effect): Assessment => ({
   margin: 0.5,
   unresolvedSlots: [],
   contradictions: [],
+  unsupported: false,
   effect,
 });
 
@@ -25,6 +26,11 @@ describe("decide", () => {
     const d = decide({ ...confident("read"), contradictions: ["rename to two names"], unresolvedSlots: ["x"] });
     expect(d.disposition).toBe("refuse");
     expect(d.reasons).toEqual([{ code: "contradiction", detail: "rename to two names" }]);
+  });
+
+  it("refuses unsupported requests first", () => {
+    const d = decide({ ...confident("read"), unsupported: true, contradictions: ["x"] });
+    expect(d).toEqual({ disposition: "refuse", reasons: [{ code: "unsupported_request" }] });
   });
 
   it("clarifies unresolved slots even when confident", () => {
@@ -70,7 +76,10 @@ describe("decide", () => {
         for (const margin of values)
           for (const unresolvedSlots of [[], ["x"]])
             for (const contradictions of [[], ["c"]]) {
-              const d = decide({ confidence, margin, unresolvedSlots, contradictions, effect: "write" }, config);
+              const d = decide(
+                { confidence, margin, unresolvedSlots, contradictions, unsupported: false, effect: "write" },
+                config,
+              );
               expect(d.disposition).not.toBe("execute");
               checked++;
             }

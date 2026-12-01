@@ -20,6 +20,8 @@ Every interpreted request receives a **disposition** from a pure policy function
 
 Rules, evaluated in order:
 
+0. Unsupported request (not something Koda handles, e.g. not about code) → `refuse`.
+   *(Added in Phase 1.)*
 1. Contradictions → `refuse`.
 2. Unresolved required slots → `clarify`.
 3. Confidence below `minConfidence`, or margin over the runner-up interpretation below

@@ -1,13 +1,31 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isIntentLabel, type IntentLabel } from "./labels.js";
+import { DISPOSITIONS, isIntentLabel, type ExpectedDisposition, type IntentLabel } from "./labels.js";
 import { sha256 } from "./hash.js";
 
+/** One gold step. Slot values are strings; see docs/heldout-dataset.md for conventions. */
+export interface GoldStep {
+  readonly operation: IntentLabel;
+  readonly slots?: Readonly<Record<string, string>>;
+}
+
+export interface ExampleContext {
+  /** Fixture vocabulary id (bench/fixtures/vocabularies/<id>.json). */
+  readonly vocabulary?: string;
+  /** Qualified name of the selected symbol. */
+  readonly selection?: string;
+  readonly file?: string;
+}
+
+/** Dataset format v2 (v1 records — id, text, intent, tags — remain valid). */
 export interface InstructionExample {
   readonly id: string;
   readonly text: string;
   readonly intent: IntentLabel;
   readonly tags?: readonly string[];
+  readonly steps?: readonly GoldStep[];
+  readonly context?: ExampleContext;
+  readonly expect?: ExpectedDisposition;
 }
 
 export interface DatasetFile {
@@ -22,28 +40,66 @@ export interface Dataset {
   readonly examples: readonly InstructionExample[];
 }
 
-const ALLOWED_KEYS = new Set(["id", "text", "intent", "tags"]);
+const ALLOWED_KEYS = new Set(["id", "text", "intent", "tags", "steps", "context", "expect"]);
+const CONTEXT_KEYS = new Set(["vocabulary", "selection", "file"]);
+const STEP_KEYS = new Set(["operation", "slots"]);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const nonEmpty = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
 /** Validates one parsed JSONL record. Returns error messages (empty when valid). */
 export function validateExample(value: unknown): string[] {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return ["record must be a JSON object"];
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return ["record must be a JSON object"];
   const errors: string[] = [];
-  for (const key of Object.keys(record)) {
+  for (const key of Object.keys(value)) {
     if (!ALLOWED_KEYS.has(key)) errors.push(`unknown field "${key}"`);
   }
   for (const key of ["id", "text"] as const) {
-    if (typeof record[key] !== "string" || (record[key] as string).trim() === "") {
-      errors.push(`"${key}" must be a non-empty string`);
-    }
+    if (!nonEmpty(value[key])) errors.push(`"${key}" must be a non-empty string`);
   }
-  if (typeof record.intent !== "string" || !isIntentLabel(record.intent)) {
+  const intent = value.intent;
+  if (typeof intent !== "string" || !isIntentLabel(intent)) {
     errors.push(`"intent" must be one of the labels in bench/runner/src/labels.ts`);
   }
-  if (record.tags !== undefined) {
-    if (!Array.isArray(record.tags) || !record.tags.every((t) => typeof t === "string" && t !== "")) {
-      errors.push(`"tags" must be an array of non-empty strings`);
+  if (value.tags !== undefined && !(Array.isArray(value.tags) && value.tags.every(nonEmpty))) {
+    errors.push(`"tags" must be an array of non-empty strings`);
+  }
+  if (value.expect !== undefined && !(DISPOSITIONS as readonly unknown[]).includes(value.expect)) {
+    errors.push(`"expect" must be one of ${DISPOSITIONS.join(", ")}`);
+  }
+  if (value.context !== undefined) {
+    if (!isRecord(value.context)) errors.push(`"context" must be an object`);
+    else {
+      for (const [k, v] of Object.entries(value.context)) {
+        if (!CONTEXT_KEYS.has(k)) errors.push(`unknown context field "${k}"`);
+        else if (!nonEmpty(v)) errors.push(`context.${k} must be a non-empty string`);
+      }
     }
+  }
+  if (value.steps !== undefined) {
+    if (!Array.isArray(value.steps) || value.steps.length === 0) {
+      errors.push(`"steps" must be a non-empty array`);
+    } else {
+      value.steps.forEach((step: unknown, i) => {
+        if (!isRecord(step)) return errors.push(`steps[${i}] must be an object`);
+        for (const k of Object.keys(step)) if (!STEP_KEYS.has(k)) errors.push(`unknown field steps[${i}].${k}`);
+        if (typeof step.operation !== "string" || !isIntentLabel(step.operation) || step.operation === "unsupported") {
+          errors.push(`steps[${i}].operation must be an operation label`);
+        }
+        if (step.slots !== undefined) {
+          if (!isRecord(step.slots) || !Object.values(step.slots).every(nonEmpty)) {
+            errors.push(`steps[${i}].slots must map slot names to non-empty strings`);
+          }
+        }
+        return undefined;
+      });
+      const first = value.steps[0] as Record<string, unknown> | undefined;
+      if (isRecord(first) && first.operation !== intent) errors.push(`"intent" must equal steps[0].operation`);
+    }
+  }
+  if (intent === "unsupported") {
+    if (value.steps !== undefined) errors.push(`unsupported examples must not have steps`);
+    if (value.expect !== undefined && value.expect !== "refuse") errors.push(`unsupported examples expect "refuse"`);
   }
   return errors;
 }
