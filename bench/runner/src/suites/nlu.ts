@@ -22,7 +22,9 @@ export interface NluSuiteConfig {
   readonly noise?: { readonly rate: number; readonly identifiers: boolean };
 }
 
-const DEFAULT_EXPECT = (e: InstructionExample, isWrite: (op: string) => boolean): ExpectedDisposition => {
+export const isWriteOperation = (op: string) => !["find_usages", "find_definition", "explain_code", "explain_error"].includes(op);
+
+export const DEFAULT_EXPECT = (e: InstructionExample, isWrite: (op: string) => boolean = isWriteOperation): ExpectedDisposition => {
   if (e.expect) return e.expect;
   if (e.intent === "unsupported") return "refuse";
   const ops = e.steps?.map((s) => s.operation) ?? [e.intent];
@@ -48,7 +50,20 @@ export function slotMatches(gold: string, slot: SlotValue | undefined, selection
   return slot.kind === "symbol" && !slot.resolved && norm(gold.split(".").at(-1)!) === norm(slot.text);
 }
 
-function planMatches(gold: readonly GoldStep[], result: Interpretation, selection: string | undefined): { exact: boolean; slotsOk: number; slotsTotal: number } {
+/** Editor context the benchmark assumes for an example (no context object → something is selected). */
+export function editorFor(example: InstructionExample): EditorContext {
+  return example.context
+    ? { ...(example.context.selection ? { selection: example.context.selection } : {}), ...(example.context.file ? { file: example.context.file } : {}) }
+    : { selection: "<selection>", file: "<file>" };
+}
+
+/** Is the interpretation right (intent, and plan when the example has gold steps)? */
+export function isCorrect(example: InstructionExample, result: Interpretation, selection: string | undefined): boolean {
+  const predicted = result.unsupported ? "unsupported" : (result.steps[0]?.operation ?? "none");
+  return predicted === example.intent && (example.steps ? planMatches(example.steps, result, selection).exact : true);
+}
+
+export function planMatches(gold: readonly GoldStep[], result: Interpretation, selection: string | undefined): { exact: boolean; slotsOk: number; slotsTotal: number } {
   let slotsOk = 0;
   let slotsTotal = 0;
   let exact = gold.length === result.steps.length;
@@ -89,7 +104,7 @@ export const nluSuite: Suite = {
     interpreterFor(undefined);
     const setupMs = performance.now() - setupStart;
 
-    const isWrite = (op: string) => !["find_usages", "find_definition", "explain_code", "explain_error"].includes(op);
+    const isWrite = isWriteOperation;
     const latencies: number[] = [];
     const pairs: { gold: string; predicted: string }[] = [];
     const c = {
@@ -101,9 +116,7 @@ export const nluSuite: Suite = {
     for (const example of context.evaluation.examples) {
       const vocabularyId = example.context?.vocabulary;
       const interpreter = interpreterFor(vocabularyId);
-      const editor: EditorContext = example.context
-        ? { ...(example.context.selection ? { selection: example.context.selection } : {}), ...(example.context.file ? { file: example.context.file } : {}) }
-        : { selection: "<selection>", file: "<file>" };
+      const editor = editorFor(example);
       const text = config.noise
         ? applyNoise(example.text, config.noise, createRng(context.seed ^ hashString(example.id))).text
         : example.text;
