@@ -15,9 +15,16 @@ const writes = new Set(CATALOG.filter((op) => op.effect === "write").map((op) =>
 describe("safety invariant across every development example", () => {
   it.each(Object.entries(APPROACHES))("approach %s never executes a write", (_id, config) => {
     let checked = 0;
+    const interpreters = new Map<string, ReturnType<typeof createInterpreter>>();
     for (const example of examples) {
-      const vocabulary = example.context?.vocabulary ? vocabularies.get(example.context.vocabulary) : undefined;
-      const r = createInterpreter({ config, ...(vocabulary ? { vocabulary } : {}) }).interpret(example.text, editorFor(example));
+      const id = example.context?.vocabulary ?? "";
+      let interpreter = interpreters.get(id);
+      if (!interpreter) {
+        const vocabulary = id ? vocabularies.get(id) : undefined;
+        interpreter = createInterpreter({ config, ...(vocabulary ? { vocabulary } : {}) });
+        interpreters.set(id, interpreter);
+      }
+      const r = interpreter.interpret(example.text, editorFor(example));
       if (r.steps.some((s) => writes.has(s.operation))) {
         expect(r.decision.disposition, example.id).not.toBe("execute");
         checked++;
