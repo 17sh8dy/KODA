@@ -74,8 +74,8 @@ describe("runBenchmark", () => {
     const marker = "HELDOUT-MARKER-7f3a";
     const heldoutFiles = () => ({
       "set.jsonl": jsonl(
-        { id: "h1", text: `${marker} make a function`, intent: "create_function" },
-        { id: "h2", text: `${marker} explain this`, intent: "explain_code" },
+        { id: "HELDOUT-ID-ONE", text: `${marker} make a function`, intent: "create_function" },
+        { id: "HELDOUT-ID-TWO", text: `${marker} explain this`, intent: "explain_code" },
       ),
     });
 
@@ -96,7 +96,8 @@ describe("runBenchmark", () => {
       const ledger = readFileSync(join(resultsDir, "heldout-ledger.jsonl"), "utf8");
       for (const text of [recordText, summary, ledger]) {
         expect(text).not.toContain(marker);
-        expect(text).not.toContain("h1");
+        // (Example ids are distinctive: random temp-folder names in the summary can't collide with them.)
+        expect(text).not.toContain("HELDOUT-ID-ONE");
         expect(text.toLowerCase()).not.toContain(heldoutDir.toLowerCase().replaceAll("\\", "\\\\"));
         expect(text.toLowerCase()).not.toContain(heldoutDir.toLowerCase());
       }

@@ -7,8 +7,10 @@ It is a VS Code extension backed by an editor-independent core. Koda must unders
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 1 — instruction understanding.** Koda interprets instructions (read-only view in
-> the sidebar). It does not read your project or modify code yet. Results: [docs/phase-1-results.md](docs/phase-1-results.md).
+> Status: **Phase 2 — understanding the project.** Koda reads TypeScript workspaces and answers
+> read-only requests (find usages, go to definition, explain code, explain errors). It does not
+> change code yet. Results: [Phase 1](docs/phase-1-results.md) (held-out evaluation pending),
+> [Phase 2](docs/phase-2-results.md).
 
 ## Principles
 
@@ -22,7 +24,8 @@ When it is not confident, it asks instead of guessing.
 
 | Path | Contents |
 |---|---|
-| `packages/core` | `@koda/core` — plans, operations, confidence/safety policy. No runtime dependencies, no Node or VS Code APIs. |
+| `packages/core` | `@koda/core` — instruction understanding, plans, safety policy, project-model interfaces, read-only executor. No runtime dependencies, no Node or VS Code APIs. |
+| `packages/lang-ts` | `@koda/lang-ts` — TypeScript project model (symbols, references, facts, diagnostics, conventions) via the TypeScript Compiler API. |
 | `packages/extension` | The VS Code extension (the only package that imports `vscode`). |
 | `bench/runner` | `@koda/bench` — benchmark CLI, dataset validation, run records, held-out guard. |
 | `bench/datasets` | Development datasets (`train`, `dev`). **Held-out data lives outside the repo.** |
