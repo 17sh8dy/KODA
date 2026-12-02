@@ -12,7 +12,7 @@ export const DEFAULT_RULES = [
   { dir: "packages/lang-ts", allowedPackages: ["@koda/core", "typescript"], allowNodeBuiltins: true, allowRuntimeDependencies: true },
   {
     dir: "packages/extension",
-    allowedPackages: ["vscode", "@koda/core", "@koda/lang-ts"],
+    allowedPackages: ["vscode", "@koda/core", "@koda/lang-ts", "typescript"],
     allowNodeBuiltins: true,
     allowRuntimeDependencies: true,
     // The TypeScript compiler is only loaded inside the worker bundle (ADR 0010).
