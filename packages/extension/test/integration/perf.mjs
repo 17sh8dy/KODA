@@ -39,6 +39,7 @@ const stat = (key) => {
 };
 
 const bundle = readFileSync(join(extensionRoot, "dist", "extension.cjs"));
+const workerBytes = statSync(join(extensionRoot, "dist", "worker.cjs")).size;
 const mediaDir = join(extensionRoot, "media");
 const mediaBytes = readdirSync(mediaDir).reduce((sum, f) => sum + statSync(join(mediaDir, f)).size, 0);
 const git = (...args) => {
@@ -63,7 +64,7 @@ const record = {
   schemaVersion: 1,
   identity: { suite: "extension-perf", commit, dirty, reproducible: !dirty, runs },
   // Deterministic for a given commit and toolchain.
-  metrics: { bundleBytes: bundle.length, bundleGzipBytes: gzipSync(bundle).length, mediaBytes },
+  metrics: { bundleBytes: bundle.length, bundleGzipBytes: gzipSync(bundle).length, workerBundleBytes: workerBytes, mediaBytes },
   timings,
   goals: {
     activateMsMedian: { goal: GOALS.activateMs, actual: timings.activateMs.median, met: timings.activateMs.median < GOALS.activateMs },
