@@ -46,4 +46,10 @@ export type {
   ProjectModel,
   SymbolFacts,
 } from "./project/types.js";
+export { executeReadOnly } from "./project/execute.js";
+export type { CursorContext, StepResult } from "./project/execute.js";
+export { explainSymbol } from "./project/explain.js";
+export type { Explanation } from "./project/explain.js";
+export { ERROR_CATALOG, explainDiagnostic } from "./project/errors.js";
+export type { CatalogEntry, DiagnosticExplanation } from "./project/errors.js";
 export type { Token } from "./nlu/text.js";
