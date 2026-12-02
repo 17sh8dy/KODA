@@ -11,6 +11,7 @@
     "koda-bench": "./dist/cli.js"
   },
   "dependencies": {
-    "@koda/core": "0.0.1"
+    "@koda/core": "0.0.1",
+    "@koda/lang-ts": "0.1.0"
   }
 }

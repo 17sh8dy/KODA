@@ -1,0 +1,20 @@
+{
+  "name": "@koda/lang-ts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Koda TypeScript/JavaScript adapter: implements the core ProjectModel with the TypeScript Compiler API.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@koda/core": "0.0.1",
+    "typescript": "6.0.3"
+  }
+}

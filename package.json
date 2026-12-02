@@ -10,6 +10,7 @@
   },
   "workspaces": [
     "packages/core",
+    "packages/lang-ts",
     "packages/extension",
     "bench/runner"
   ],

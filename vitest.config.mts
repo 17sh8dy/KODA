@@ -4,7 +4,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     // Test against core sources so unit tests never depend on a stale build.
-    alias: { "@koda/core": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)) },
+    alias: {
+      "@koda/core": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)),
+      "@koda/lang-ts": fileURLToPath(new URL("./packages/lang-ts/src/index.ts", import.meta.url)),
+    },
   },
   test: {
     include: [
