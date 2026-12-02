@@ -9,8 +9,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 /** @type {import("./check-boundaries.d.mts").PackageRule[]} */
 export const DEFAULT_RULES = [
   { dir: "packages/core", allowedPackages: [], allowNodeBuiltins: false, allowRuntimeDependencies: false },
-  { dir: "packages/extension", allowedPackages: ["vscode", "@koda/core"], allowNodeBuiltins: true, allowRuntimeDependencies: true },
-  { dir: "bench/runner", allowedPackages: ["@koda/core"], allowNodeBuiltins: true, allowRuntimeDependencies: true },
+  { dir: "packages/lang-ts", allowedPackages: ["@koda/core", "typescript"], allowNodeBuiltins: true, allowRuntimeDependencies: true },
+  {
+    dir: "packages/extension",
+    allowedPackages: ["vscode", "@koda/core", "@koda/lang-ts"],
+    allowNodeBuiltins: true,
+    allowRuntimeDependencies: true,
+    // The TypeScript compiler is only loaded inside the worker bundle (ADR 0010).
+    restricted: { packages: ["@koda/lang-ts", "typescript"], onlyUnder: "src/worker" },
+  },
+  { dir: "bench/runner", allowedPackages: ["@koda/core", "@koda/lang-ts"], allowNodeBuiltins: true, allowRuntimeDependencies: true },
 ];
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
@@ -82,6 +90,11 @@ export function checkBoundaries(root, rules = DEFAULT_RULES) {
           if (!rule.allowNodeBuiltins) violations.push({ file: at, specifier, rule: "Node built-ins are not allowed" });
         } else if (!rule.allowedPackages.includes(packageName(specifier))) {
           violations.push({ file: at, specifier, rule: `package not allowed in ${rule.dir}` });
+        } else if (rule.restricted?.packages.includes(packageName(specifier))) {
+          const allowedDir = join(packageDir, rule.restricted.onlyUnder);
+          if (!file.startsWith(allowedDir + sep)) {
+            violations.push({ file: at, specifier, rule: `only allowed under ${rule.dir}/${rule.restricted.onlyUnder}` });
+          }
         }
       }
     }

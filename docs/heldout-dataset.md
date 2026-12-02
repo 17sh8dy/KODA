@@ -91,10 +91,16 @@ states exists — "explain it" with a context but no `selection` should expect `
 
 ## Running an evaluation (you)
 
+The Phase 1 evaluation must test the **frozen Phase 1 code** (git tag `phase-1-frozen`), even while
+later phases are developed. This command checks the tag out into `.worktrees/` (gitignored),
+builds it, and evaluates your held-out set with it:
+
 ```powershell
 $env:KODA_HELDOUT_DIR = "C:\KodaHeldout"
-npm run bench -- --all --heldout
+npm run heldout:phase1
 ```
 
 The output and the run records contain aggregate metrics plus a SHA-256 per held-out file, and
-each run is appended to the ledger.
+each run is appended to the ledger (`bench/results/heldout-ledger.jsonl`). The calibration grid is
+not run on held-out data. If a file has a formatting problem, the run stops before evaluating
+anything and reports the file and line (never the text).

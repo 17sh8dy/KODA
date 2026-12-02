@@ -37,4 +37,13 @@ export type { SpellingCorrector, SpellingOptions } from "./nlu/spell/corrector.j
 export { GENERAL_WORDS } from "./nlu/lexicon/words.js";
 export { vocabularyWords } from "./nlu/interpret.js";
 export { lexiconWordsFor } from "./nlu/lexicon/index.js";
+
+export type {
+  Conventions,
+  DiagnosticInfo,
+  Location,
+  ParameterInfo,
+  ProjectModel,
+  SymbolFacts,
+} from "./project/types.js";
 export type { Token } from "./nlu/text.js";

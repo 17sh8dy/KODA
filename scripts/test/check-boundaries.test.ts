@@ -85,6 +85,18 @@ describe("checkBoundaries", () => {
     expect(checkBoundaries(root)).toEqual([]);
   });
 
+  it("allows the TypeScript adapter only inside the extension worker", () => {
+    const ok = fixture({ "packages/extension/src/worker/main.ts": `import { createTsProject } from "@koda/lang-ts";` });
+    expect(checkBoundaries(ok)).toEqual([]);
+    const bad = fixture({ "packages/extension/src/extension.ts": `import ts from "typescript";` });
+    expect(checkBoundaries(bad)).toEqual([expect.objectContaining({ rule: "only allowed under packages/extension/src/worker" })]);
+  });
+
+  it("flags core importing the TypeScript adapter", () => {
+    const root = fixture({ ...corePkg, "packages/core/src/a.ts": `import { x } from "@koda/lang-ts";` });
+    expect(checkBoundaries(root)).toHaveLength(1);
+  });
+
   it("flags runtime dependencies declared by core", () => {
     const root = fixture({
       "packages/core/package.json": JSON.stringify({ name: "@koda/core", dependencies: { leftpad: "1.0.0" } }),

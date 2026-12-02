@@ -4,6 +4,8 @@ dist-test/
 out/
 *.tsbuildinfo
 .vscode-test/
+# Worktrees used to evaluate frozen tags (scripts/heldout-phase1.mjs)
+.worktrees/
 *.vsix
 # Per-example benchmark rows (development data only; regenerate with --details)
 *.details.jsonl

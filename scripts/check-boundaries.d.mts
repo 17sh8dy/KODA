@@ -6,6 +6,8 @@ export interface PackageRule {
   readonly allowNodeBuiltins: boolean;
   /** When false, package.json must declare no dependencies/peer/optional dependencies. */
   readonly allowRuntimeDependencies: boolean;
+  /** Packages that may only be imported from one subdirectory of src/ (e.g. the worker). */
+  readonly restricted?: { readonly packages: readonly string[]; readonly onlyUnder: string };
 }
 
 export interface Violation {

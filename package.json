@@ -22,6 +22,7 @@
     "perf:extension": "npm run perf --workspace koda --",
     "bench": "node bench/runner/dist/cli.js",
     "interpret": "node bench/runner/dist/interpret-cli.js",
+    "heldout:phase1": "node scripts/heldout-phase1.mjs",
     "clean": "tsc -b --clean"
   },
   "devDependencies": {
