@@ -58,6 +58,7 @@
     "perf": "node esbuild.mjs --tests && node test/integration/perf.mjs"
   },
   "dependencies": {
-    "@koda/core": "0.0.1"
+    "@koda/core": "0.0.1",
+    "@koda/lang-ts": "0.1.0"
   }
 }

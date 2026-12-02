@@ -15,6 +15,21 @@ describe("parseWebviewMessage", () => {
     expect(parseWebviewMessage({ type: "instruction", text: "a".repeat(MAX_INSTRUCTION_LENGTH + 1) })).toBeNull();
   });
 
+  it("accepts open requests for workspace-relative paths only", () => {
+    expect(parseWebviewMessage({ type: "open", file: "src/player/Player.ts", line: 3, column: 14 })).toEqual({
+      type: "open",
+      file: "src/player/Player.ts",
+      line: 3,
+      column: 14,
+    });
+    for (const file of ["../secret.ts", "src/../../x.ts", "C:/Windows/x.ts", "/etc/passwd", "\\\\server\\share", "", "a//b.ts"]) {
+      expect(parseWebviewMessage({ type: "open", file, line: 1, column: 1 }), file).toBeNull();
+    }
+    expect(parseWebviewMessage({ type: "open", file: "a.ts", line: 0, column: 1 })).toBeNull();
+    expect(parseWebviewMessage({ type: "open", file: "a.ts", line: 1.5, column: 1 })).toBeNull();
+    expect(parseWebviewMessage({ type: "open", file: "a.ts", line: 1, column: 1, extra: true })).toBeNull();
+  });
+
   it.each([
     ["null", null],
     ["string", "ready"],

@@ -1,16 +1,29 @@
 /** Messages crossing the webview trust boundary. Pure: no vscode import, unit-testable. */
-import type { InterpretationView } from "./view.js";
+import type { InterpretationView, ResultView } from "./view.js";
 
 export const MAX_INSTRUCTION_LENGTH = 4000;
 
 /** Webview → extension host. */
-export type WebviewMessage = { readonly type: "ready" } | { readonly type: "instruction"; readonly text: string };
+export type WebviewMessage =
+  | { readonly type: "ready" }
+  | { readonly type: "instruction"; readonly text: string }
+  /** Open a workspace-relative file at a position (from a clicked result). */
+  | { readonly type: "open"; readonly file: string; readonly line: number; readonly column: number };
 
 /** Extension host → webview. All strings are rendered with textContent, never as HTML. */
 export type HostMessage =
   | { readonly type: "reply"; readonly text: string }
   | { readonly type: "status"; readonly text: string }
-  | { readonly type: "interpretation"; readonly view: InterpretationView };
+  | { readonly type: "interpretation"; readonly view: InterpretationView; readonly results: readonly ResultView[] };
+
+const isPosition = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 1_000_000;
+
+/** A workspace-relative path that cannot escape the workspace. */
+export function isSafeRelativePath(file: unknown): file is string {
+  if (typeof file !== "string" || file.length === 0 || file.length > 1000) return false;
+  if (/^[a-zA-Z]:|^[\\/]|\0/.test(file)) return false;
+  return !file.split(/[\\/]/).some((part) => part === ".." || part === "");
+}
 
 /** Returns a validated message, or null for anything malformed. Unknown fields are rejected. */
 export function parseWebviewMessage(raw: unknown): WebviewMessage | null {
@@ -24,6 +37,10 @@ export function parseWebviewMessage(raw: unknown): WebviewMessage | null {
     const text = message.text.trim();
     if (text.length === 0 || text.length > MAX_INSTRUCTION_LENGTH) return null;
     return { type: "instruction", text };
+  }
+
+  if (message.type === "open" && keys === "column,file,line,type" && isSafeRelativePath(message.file) && isPosition(message.line) && isPosition(message.column)) {
+    return { type: "open", file: message.file, line: message.line, column: message.column };
   }
   return null;
 }

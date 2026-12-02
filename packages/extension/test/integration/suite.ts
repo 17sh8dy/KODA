@@ -1,4 +1,5 @@
-// Runs inside the VS Code extension host (loaded by @vscode/test-electron).
+// Runs inside the VS Code extension host (loaded by @vscode/test-electron), with the game fixture
+// project open as the workspace.
 import * as assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import * as vscode from "vscode";
@@ -13,7 +14,7 @@ export async function run(): Promise<void> {
   const api = await extension.activate();
   const afterActivate = api.perf();
   assert.notEqual(afterActivate.activateMs, null, "activate() duration must be recorded");
-  assert.equal(api.isReady(), false, "the interpreter must not be built during activation");
+  assert.equal(api.isReady(), false, "nothing may be indexed during activation");
   assert.equal(afterActivate.marks.initStart, undefined, "background init must not start during activation");
   assert.equal(afterActivate.marks.sidebarResolveStart, undefined, "activation must not resolve the sidebar");
 
@@ -26,14 +27,27 @@ export async function run(): Promise<void> {
   const snapshot = await waitFor(() => {
     const s = api.perf();
     return s.marks.initEnd !== undefined ? s : undefined;
-  }, 20_000);
+  }, 60_000);
 
   const m = snapshot.marks as Required<PerfSnapshot["marks"]>;
   assert.equal(snapshot.initStartedDuringActivate, false);
   assert.ok(m.activateEnd <= m.sidebarResolveStart, "sidebar resolved before activate() returned");
   assert.ok(m.sidebarResolveStart <= m.sidebarReady, "sidebar ready before it was resolved");
   assert.ok(m.sidebarReady <= m.initStart, "background init started before the sidebar was ready");
-  assert.equal(api.isReady(), true, "background init must build the interpreter");
+  assert.equal(api.isReady(), true, "background init must start the worker and index the workspace");
+
+  // End to end through the analysis worker, against the real fixture project.
+  const usages = await api.ask("find usages of takeDamage");
+  assert.equal(usages.type, "interpretation");
+  if (usages.type === "interpretation") {
+    assert.equal(usages.view.disposition, "execute");
+    assert.deepEqual(
+      usages.results[0]?.locations.map((l) => l.label),
+      ["src/enemies/Enemy.ts:8"],
+    );
+  }
+  const rename = await api.ask("rename speed to moveSpeed");
+  assert.ok(rename.type === "interpretation" && rename.view.disposition === "preview" && rename.results.length === 0, "writes must not execute");
 
   const out = process.env.KODA_PERF_OUT;
   if (out) {

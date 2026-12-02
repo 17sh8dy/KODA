@@ -50,12 +50,43 @@
     append(card);
   }
 
+  function renderResults(results) {
+    if (!Array.isArray(results)) return;
+    for (const result of results) {
+      if (!result || typeof result !== "object") continue;
+      const card = el("div", "msg koda card result");
+      card.appendChild(el("div", "headline", String(result.title || "")));
+      for (const line of strings(result.lines)) card.appendChild(el("div", "line", line));
+      if (Array.isArray(result.locations) && result.locations.length > 0) {
+        const list = el("ul", "locations");
+        for (const loc of result.locations) {
+          if (!loc || typeof loc !== "object") continue;
+          const item = el("li");
+          const link = el("a", "location", String(loc.label || ""));
+          link.href = "#";
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            vscode.postMessage({ type: "open", file: loc.file, line: loc.line, column: loc.column });
+          });
+          item.appendChild(link);
+          if (typeof loc.preview === "string" && loc.preview) item.appendChild(el("span", "preview", " " + loc.preview));
+          list.appendChild(item);
+        }
+        card.appendChild(list);
+      }
+      append(card);
+    }
+  }
+
   window.addEventListener("message", (event) => {
     const message = event.data;
     if (!message || typeof message !== "object") return;
     if (message.type === "reply" && typeof message.text === "string") append(el("div", "msg koda", message.text));
     else if (message.type === "status" && typeof message.text === "string") status.textContent = message.text;
-    else if (message.type === "interpretation") renderInterpretation(message.view);
+    else if (message.type === "interpretation") {
+      renderInterpretation(message.view);
+      renderResults(message.results);
+    }
   });
 
   form.addEventListener("submit", (event) => {

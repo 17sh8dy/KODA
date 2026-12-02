@@ -1,5 +1,5 @@
-/** Turns an Interpretation into plain display strings for the sidebar. Pure: no vscode import. */
-import type { Interpretation, SlotValue } from "@koda/core";
+/** Turns interpretations and results into plain display data for the sidebar. Pure: no vscode import. */
+import type { Interpretation, SlotValue, StepResult } from "@koda/core";
 
 export interface InterpretationView {
   readonly text: string;
@@ -12,6 +12,20 @@ export interface InterpretationView {
   readonly question?: string;
   readonly choices: readonly string[];
   readonly note: string;
+}
+
+export interface LocationView {
+  readonly label: string;
+  readonly preview: string;
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+}
+
+export interface ResultView {
+  readonly title: string;
+  readonly lines: readonly string[];
+  readonly locations: readonly LocationView[];
 }
 
 const HEADLINES: Record<string, string> = {
@@ -34,7 +48,13 @@ function describeSlot(name: string, slot: SlotValue): string {
   }
 }
 
-export function toView(r: Interpretation): InterpretationView {
+export function toView(r: Interpretation, projectLoaded = false): InterpretationView {
+  const note =
+    r.decision.disposition === "preview"
+      ? "Koda does not change code yet — changes arrive in Phase 3."
+      : projectLoaded
+        ? "Answers come from the TypeScript compiler's view of this workspace."
+        : "No TypeScript workspace is open, so Koda can only show what it understood.";
   return {
     text: r.text,
     disposition: r.decision.disposition,
@@ -47,6 +67,35 @@ export function toView(r: Interpretation): InterpretationView {
     corrections: r.corrections.map((c) => `${c.from} → ${c.to}`),
     ...(r.clarification ? { question: r.clarification.question } : {}),
     choices: r.clarification?.choices ?? [],
-    note: "Phase 1: Koda shows what it understood. It does not read or change your code yet.",
+    note,
   };
+}
+
+/** Plain, clickable views of executed results. */
+export function toResultViews(results: readonly StepResult[]): ResultView[] {
+  return results.map((r) => {
+    switch (r.kind) {
+      case "locations":
+        return {
+          title: r.title,
+          lines: [],
+          locations: r.locations.map((l) => ({ label: `${l.file}:${l.line}`, preview: l.preview ?? "", file: l.file, line: l.line, column: l.column })),
+        };
+      case "explanation":
+        return { title: r.title, lines: r.lines.map((l) => l.replace(/`/g, "")), locations: [] };
+      case "diagnostics":
+        return {
+          title: r.title,
+          lines: r.items.flatMap((d) => [
+            `${d.title} — ${d.location.file}:${d.location.line}`,
+            `Compiler: ${d.compilerMessage}`,
+            ...(d.explanation ? [`Why: ${d.explanation.replace(/`/g, "")}`] : []),
+            ...(d.fix ? [`Fix: ${d.fix.replace(/`/g, "")}`] : []),
+          ]),
+          locations: r.items.map((d) => ({ label: `${d.location.file}:${d.location.line}`, preview: d.title, file: d.location.file, line: d.location.line, column: d.location.column })),
+        };
+      case "message":
+        return { title: r.title, lines: [r.message], locations: [] };
+    }
+  });
 }

@@ -8,7 +8,14 @@ describe("runBackgroundInit", () => {
       outcome: "completed",
       value: 42,
     });
-    expect(statuses).toEqual(["Initializing…", "Ready"]);
+    expect(statuses).toEqual(["Initializing…"]);
+  });
+
+  it("awaits asynchronous work", async () => {
+    await expect(runBackgroundInit({ isCancellationRequested: false }, () => {}, async () => "indexed")).resolves.toEqual({
+      outcome: "completed",
+      value: "indexed",
+    });
   });
 
   it("stops before doing the work when cancelled", async () => {

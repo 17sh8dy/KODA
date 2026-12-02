@@ -8,7 +8,9 @@ export interface SidebarHooks {
   /** The webview script has loaded and posted `ready`. */
   onReady(): void;
   /** Returns the reply for a validated instruction. */
-  onInstruction(text: string): HostMessage;
+  onInstruction(text: string): Promise<HostMessage>;
+  /** Opens a validated workspace-relative location. */
+  onOpen(file: string, line: number, column: number): void;
   readonly log: vscode.LogOutputChannel;
 }
 
@@ -39,8 +41,16 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       if (message.type === "ready") {
         this.hooks.onReady();
         this.#post({ type: "status", text: this.#status });
+      } else if (message.type === "open") {
+        this.hooks.onOpen(message.file, message.line, message.column);
       } else {
-        this.#post(this.hooks.onInstruction(message.text));
+        this.hooks.onInstruction(message.text).then(
+          (reply) => this.#post(reply),
+          (error: unknown) => {
+            this.hooks.log.error(`Instruction failed: ${String(error)}`);
+            this.#post({ type: "reply", text: "Something went wrong — see Koda: Show Log." });
+          },
+        );
       }
     });
     view.onDidDispose(() => {

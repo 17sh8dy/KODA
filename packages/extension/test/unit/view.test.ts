@@ -1,17 +1,17 @@
-import { APPROACHES, createInterpreter } from "@koda/core";
+import { APPROACHES, createInterpreter, type StepResult } from "@koda/core";
 import { describe, expect, it } from "vitest";
-import { toView } from "../../src/sidebar/view.js";
+import { toResultViews, toView } from "../../src/sidebar/view.js";
 
 const interpreter = createInterpreter({ config: APPROACHES.shipped });
 
 describe("toView", () => {
-  it("describes a write request as needing approval", () => {
+  it("describes a write request as needing approval in a later phase", () => {
     const view = toView(interpreter.interpret("creat a class called Inventory"));
     expect(view.disposition).toBe("preview");
     expect(view.headline).toMatch(/approval/);
     expect(view.steps).toEqual([{ operation: "s1: create class", slots: ["name: Inventory"] }]);
     expect(view.corrections).toEqual(["creat → create"]);
-    expect(view.note).toMatch(/does not read or change your code/);
+    expect(view.note).toMatch(/Phase 3/);
   });
 
   it("shows clarification questions and choices", () => {
@@ -20,10 +20,31 @@ describe("toView", () => {
     expect(view.question).toBe("What should the new name be?");
   });
 
-  it("produces only plain strings", () => {
-    const view = toView(interpreter.interpret("explain this and find its usages", { selection: "Player.update" }));
-    const values = JSON.stringify(view);
-    expect(JSON.parse(values)).toEqual(view);
-    expect(view.steps.flatMap((s) => s.slots)).toContain("target: Player.update");
+  it("says whether answers come from a loaded project", () => {
+    const r = interpreter.interpret("explain this", { selection: "Player.update" });
+    expect(toView(r, true).note).toMatch(/TypeScript compiler/);
+    expect(toView(r, false).note).toMatch(/No TypeScript workspace/);
+  });
+});
+
+describe("toResultViews", () => {
+  it("turns results into plain, clickable views", () => {
+    const results: StepResult[] = [
+      { step: "s1", kind: "locations", title: "1 usage", locations: [{ file: "src/a.ts", line: 3, column: 5, preview: "a()" }] },
+      { step: "s2", kind: "explanation", title: "a", lines: ["`a` is a function."] },
+      {
+        step: "s3",
+        kind: "diagnostics",
+        title: "1 problem",
+        items: [{ code: 2322, location: { file: "src/a.ts", line: 4, column: 1 }, compilerMessage: "bad", title: "TS2322: x", explanation: "why", fix: "fix", curated: true }],
+      },
+      { step: "s4", kind: "message", title: "None", message: "nothing" },
+    ];
+    const views = toResultViews(results);
+    expect(views[0]).toEqual({ title: "1 usage", lines: [], locations: [{ label: "src/a.ts:3", preview: "a()", file: "src/a.ts", line: 3, column: 5 }] });
+    expect(views[1]?.lines).toEqual(["a is a function."]);
+    expect(views[2]?.lines).toEqual(["TS2322: x — src/a.ts:4", "Compiler: bad", "Why: why", "Fix: fix"]);
+    expect(views[3]).toEqual({ title: "None", lines: ["nothing"], locations: [] });
+    expect(JSON.parse(JSON.stringify(views))).toEqual(views);
   });
 });

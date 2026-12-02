@@ -95,6 +95,30 @@ body {
   font-style: italic;
 }
 
+.card.result .line {
+  margin: 2px 0;
+}
+
+.card .locations {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.95em;
+}
+
+.card a.location {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.card a.location:hover {
+  text-decoration: underline;
+}
+
+.card .preview {
+  color: var(--vscode-descriptionForeground);
+}
+
 .composer {
   display: flex;
   flex-direction: column;

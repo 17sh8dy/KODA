@@ -20,8 +20,11 @@ export function vscodeExecutable() {
   return path;
 }
 
+/** The game fixture project, opened as the workspace during integration and perf runs. */
+export const fixtureWorkspace = resolve(extensionRoot, "..", "..", "bench", "fixtures", "projects", "game");
+
 /** Runs dist-test/suite.cjs once in an isolated, throwaway profile. Resolves on success. */
-export async function launchTests(env = {}) {
+export async function launchTests(env = {}, workspace = fixtureWorkspace) {
   const sandbox = mkdtempSync(join(tmpdir(), "koda-vscode-"));
   try {
     await runTests({
@@ -36,6 +39,7 @@ export async function launchTests(env = {}) {
         "--skip-welcome",
         "--skip-release-notes",
         "--new-window",
+        workspace,
       ],
       extensionTestsEnv: env,
     });
