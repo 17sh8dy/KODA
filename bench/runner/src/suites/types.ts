@@ -5,6 +5,8 @@ import type { Dataset } from "../dataset.js";
 export type Metrics = Readonly<Record<string, number | string>>;
 
 export interface SuiteContext {
+  /** Repository root (for fixture projects). */
+  readonly repoRoot: string;
   /** The suite's config.json (kind-specific fields included). */
   readonly config: Readonly<Record<string, unknown>>;
   readonly train: Dataset;

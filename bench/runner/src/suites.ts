@@ -1,5 +1,6 @@
 import { calibrationSuite } from "./suites/calibration.js";
 import { naiveBayesSuite } from "./suites/naive-bayes.js";
+import { errorExplanationsSuite, modelSymbolsSuite, navigationSuite, scaleSuite } from "./suites/project.js";
 import { nluSuite } from "./suites/nlu.js";
 import { spellingSuite } from "./suites/spelling.js";
 import type { Suite } from "./suites/types.js";
@@ -30,4 +31,5 @@ export const smokeSuite: Suite = {
 };
 
 /** Suites by kind (`kind` in bench/suites/<id>/config.json). */
-export const SUITES: ReadonlyMap<string, Suite> = new Map([smokeSuite, nluSuite, spellingSuite, naiveBayesSuite, calibrationSuite].map((s) => [s.kind, s]));
+export const SUITES: ReadonlyMap<string, Suite> = new Map(
+  [smokeSuite, nluSuite, spellingSuite, naiveBayesSuite, calibrationSuite, modelSymbolsSuite, navigationSuite, errorExplanationsSuite, scaleSuite].map((s) => [s.kind, s]));

@@ -1,0 +1,6 @@
+{
+  "kind": "scale",
+  "train": "bench/datasets/instructions/train",
+  "evaluation": "bench/datasets/instructions/dev",
+  "sizes": [1000, 5000]
+}

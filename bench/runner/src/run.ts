@@ -112,6 +112,7 @@ export function runBenchmark(options: RunOptions): { record: RunRecord; recordPa
 
   const seed = options.seed ?? 0;
   const result = suite.run({
+    repoRoot,
     config,
     train,
     evaluation,
