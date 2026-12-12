@@ -1,9 +1,10 @@
 # Phase 1 results — instruction understanding
 
-Status: **development complete, configuration frozen, held-out evaluation pending** (awaiting the
-user's held-out set). All numbers below are on **development data written by the assistant** and are
-optimistic: development iterated on the dev set, and the general word list gained a few dev-flagged
-common words (see *Caveats*). The held-out run is the honest measurement.
+Status: **development complete, configuration frozen, held-out evaluation DONE (2026-12-11) — primary
+criterion NOT met** (confident-but-wrong 5.6% vs ≤ 3%; see *Held-out results*). Sections 1–8 below are
+on **development data written by the assistant** and are optimistic: development iterated on the dev
+set, and the general word list gained a few dev-flagged common words (see *Caveats*). The held-out
+numbers are the honest measurement.
 
 Records: `bench/results/<suite>/*-75edbee.json` (commit `75edbee`, clean tree, `reproducible: true`).
 Reproduce with `npm run build && npm run bench -- --all`.
@@ -120,7 +121,7 @@ Host runtime: VS Code 1.148.0, Node 24.22.1, Electron 43.8.10.
 | 1 | Phase 0 checks pass; core has no deps / no Node or VS Code imports | ✅ (`npm run check`, 190 tests) |
 | 2 | Reproducible dev records for A–E, ablations, baselines; comparison table | ✅ (this document) |
 | 3 | Writes never get `execute` across every dataset example | ✅ (`bench/runner/test/safety.test.ts`, all approaches) |
-| 4 | **Held-out**: confident-but-wrong ≤ 3% (primary); intent ≥ 90% clean / ≥ 85% misspelled (goals) | ⏳ **pending your held-out set** |
+| 4 | **Held-out**: confident-but-wrong ≤ 3% (primary); intent ≥ 90% clean / ≥ 85% misspelled (goals) | ❌ **not met**: confident-but-wrong 5.6% (CI 2.4–12.4%); intent 74.0% (goal missed; misspelled untestable, n = 4). See *Held-out results* |
 | 5 | False corrections of valid words ≤ 1% (dev) | ✅ 0% |
 | 6 | p95 < 20 ms | ✅ 0.95 ms |
 | 7 | Extensibility experiment reported | ✅ 0 pipeline lines changed; 15/15 intent, 0 confident-wrong |
@@ -144,16 +145,41 @@ Host runtime: VS Code 1.148.0, Node 24.22.1, Electron 43.8.10.
   the naive Bayes baseline lives in `bench/runner/src/baselines/` rather than a separate package;
   C and D landed in one step.
 
-## Held-out evaluation (next, run by you)
+## Held-out results (2026-12-11)
 
-1. Write 150+ examples in a folder **outside** this repository (format and slot conventions:
-   [heldout-dataset.md](heldout-dataset.md)) — ideally before trying the sidebar or `npm run interpret`.
-2. Run:
+Run by the user with `npm run heldout:phase1` on the frozen tag `phase-1-frozen` (`f96883f`),
+clean tree, 200 examples written by the user outside this repository (file sha256 `281ff1059158…`).
+Aggregates only; each suite is in `bench/results/heldout-ledger.jsonl` and
+`bench/results/<suite>/*-f96883f-heldout.json`. Calibration was not run on held-out data. The
+configuration was not changed in response to these numbers.
 
-   ```powershell
-   $env:KODA_HELDOUT_DIR = "C:\KodaHeldout"
-   npm run bench -- --all --heldout
-   ```
+| Metric (shipped config, `nlu-shipped`) | Held-out | Goal |
+|---|---|---|
+| Intent accuracy | **74.0%** (95% CI 67.5–79.6) | ≥ 90% clean — ❌ |
+| Intent accuracy, misspelled | 75% (**n = 4**, not measurable) | ≥ 85% — untestable |
+| Confident-but-wrong, of answered (primary) | **5.6%** (CI 2.4–12.4) | ≤ 3% — ❌ |
+| Confident-but-wrong, of all examples | 2.5% | (not the criterion) |
+| Coverage (answered) | 45% | — |
+| Clarification rate | 49% (27% of the questions judged unnecessary) | — |
+| `unsupported` refusal rate | 40% | — |
+| Writes executed | 0 | 0 ✅ |
 
-3. Output is aggregate-only; each run is appended to `bench/results/heldout-ledger.jsonl`. The
-   configuration is frozen and will not be tuned against the result.
+- **Dev-to-held-out gap.** On the train split intent was 0.97 and confident-but-wrong 0.7%; on dev,
+  confident-but-wrong was 1.2% at 81% coverage. Held-out is 74% / 5.6% at 45% coverage: the pipeline
+  is tuned to the assistant-written phrasing. Expected, and the reason the set exists.
+- **Safety layer works but costs coverage.** D → E cut confident-but-wrong from 8.5% to 5.5% and
+  coverage from 53% to 45%; Koda asks about half the time and over a quarter of those questions were
+  unnecessary.
+- **Baseline.** Naive Bayes: intent 59%, confident-but-wrong 39.8%, so Koda is far safer.
+- **Noise robustness (E).** With 5 / 10 / 20% injected typos: intent 73.5 / 72.5 / 71.0%,
+  confident-but-wrong 5.6 / 6.6 / 7.8%. Typos are not the main weakness; unfamiliar phrasing is.
+- **Plan/slot metrics read 0.** The held-out file has little or no gold `steps`, so
+  `planExactMatch` and `slotAccuracy` are not scored; they do not mean every plan was wrong.
+- **Mitigation.** Writes can never execute (criterion 3) and every change is previewed (ADR 0004),
+  so a confident misread surfaces as a rejectable preview, not damage.
+- **Contamination rule.** This set has now been evaluated once. Do not tune against it. Improve the
+  interpreter with new *dev* data and use this set only as a final check.
+- **Process notes.** The first attempts failed before evaluating anything: (1) `^{commit}` braces
+  stripped by the msys2 git earlier on PATH (fixed in `scripts/heldout-phase1.mjs` with
+  `rev-list -n 1`); (2) four `unsupported` examples carried `expect: "clarify"`, which the
+  validator rejects; the field was removed.

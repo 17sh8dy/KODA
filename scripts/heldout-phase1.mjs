@@ -29,7 +29,9 @@ if (!process.env.KODA_HELDOUT_DIR && !heldoutArgs.includes("--heldout-dir")) {
   process.exit(2);
 }
 
-const tagCommit = read("git", ["rev-parse", `${TAG}^{commit}`], repo);
+// `rev-list -n 1` resolves tag -> commit without the `^{commit}` syntax, whose braces some
+// Windows git builds (msys2) strip from argv.
+const tagCommit = read("git", ["rev-list", "-n", "1", TAG], repo);
 if (!existsSync(worktree)) run("git", ["worktree", "add", "--detach", worktree, TAG], repo);
 const head = read("git", ["rev-parse", "HEAD"], worktree);
 if (head !== tagCommit) {

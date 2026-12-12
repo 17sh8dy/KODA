@@ -84,3 +84,13 @@ This memory is in addition to VS Code's own TypeScript service — the cost acce
   not intent.
 - The navigation oracle uses the same compiler, so it checks interpretation and plumbing, not the
   compiler itself.
+- **Held-out interpretation (added 2026-12-11).** The navigation numbers above cover only requests
+  Koda chose to execute, using dev phrasing. On the user's held-out set (200 examples, frozen
+  Phase 1 interpreter; see [phase-1-results.md](phase-1-results.md#held-out-results-2026-12-11))
+  coverage was 45% (dev: ~90% executed) and confident-but-wrong was 5.6% of answered requests (goal
+  ≤ 3%). Expect far more clarification questions on real phrasing, and roughly 1 in 18 answered
+  requests aimed at the wrong target. The compiler queries themselves are unaffected; the risk is
+  in interpretation. There is still no held-out set for navigation or error explanation themselves.
+- **Criterion 8 timing.** `npm run heldout:phase1` first failed on a Windows PATH where the msys2
+  `git` precedes Git for Windows (it strips the braces in `^{commit}`); fixed 2026-12-11 by
+  resolving the tag with `git rev-list -n 1`.

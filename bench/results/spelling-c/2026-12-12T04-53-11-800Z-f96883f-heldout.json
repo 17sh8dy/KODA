@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "identity": {
+    "suite": "spelling-c",
+    "runnerVersion": "0.2.0",
+    "coreVersion": "0.1.0",
+    "commit": "f96883f30b048a51ba9d81231e4d4e9c35277b91",
+    "dirty": false,
+    "reproducible": true,
+    "heldout": true,
+    "config": {
+      "kind": "spelling",
+      "train": "bench/datasets/instructions/train",
+      "evaluation": "bench/datasets/instructions/dev",
+      "mode": "weighted",
+      "confusionSets": true,
+      "phonetic": true,
+      "projectFirst": true,
+      "rate": 0.15,
+      "passes": 10
+    },
+    "configSha256": "f790710a1eabed0d0c66c07efd4f8a26aa74154ba1df7670e65e08ab92298808",
+    "datasets": [
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/create.jsonl",
+        "sha256": "98c52b2d12ba029ee968c672caf8d591cd2b97ebd04fb15f6e6f1c6c2d497054"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/explain.jsonl",
+        "sha256": "379d96645f869761e8035468804b07547a8d744a6ce3ac42b6f3ed39451964ef"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/hard.jsonl",
+        "sha256": "4bc52262c9cd1d9653d849ac5b16c68ce07bcca620b3e9341cdf08ec1f85da36"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/modify.jsonl",
+        "sha256": "d5d915e3598cea8f299f78465e6e39407fa60d8ecded540f12e177c58a4ca001"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/multistep.jsonl",
+        "sha256": "1db65e1ae342aae5272813362f815414e0a6485ba7925e7b7f20f4cb10e8dcd1"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/navigate.jsonl",
+        "sha256": "1b6467f67753dc67bf9e3c325bdc8e8f7ae24a7e56c2af271dd398ac4365bbf0"
+      },
+      {
+        "split": "train",
+        "file": "bench/datasets/instructions/train/seed.jsonl",
+        "sha256": "743f93ab30fa93f73d4f0d50f85f8fe9f4cc091109fd27d829374cbfeb75961e"
+      },
+      {
+        "split": "heldout",
+        "file": "examples.jsonl",
+        "sha256": "281ff1059158e8d09e8055ea371cfaf28da2b19620d6ca0b4178284feb36ce25"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/game.json",
+        "sha256": "507ad2cd1cf73c765f5bb014b3b51884b70dd80d54e08f54fa6b2ac015c4f906"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/utils.json",
+        "sha256": "b49ae661b4dd38e242b31b64bad52b7f40592a1ec937f8cafaf724ff040a1e19"
+      },
+      {
+        "split": "vocabulary",
+        "file": "bench/fixtures/vocabularies/webapi.json",
+        "sha256": "e972057a94abd3abe3db2c3d277cc4e6d66039829169f17eda4d5cd09f48837a"
+      }
+    ],
+    "seed": 0
+  },
+  "metrics": {
+    "mode": "weighted",
+    "corruptedWords": 1822,
+    "restorationRate": 0.7492,
+    "detectionRate": 0.8732,
+    "falseCorrectionRate": 0.0222,
+    "cleanTextFalseCorrectionRate": 0.0235,
+    "cleanTextFalseCorrections": 30,
+    "protectedTokensChanged": 0
+  },
+  "timings": {
+    "loadMs": 3.538,
+    "suiteMs": 370.373,
+    "totalMs": 374.009,
+    "perInstructionP50Ms": 0.049,
+    "perInstructionP95Ms": 0.339
+  },
+  "environment": {
+    "timestamp": "2026-12-12T04:53:11.800Z",
+    "node": "v24.15.0",
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26300",
+    "cpuModel": "AMD Ryzen 9 5950X 16-Core Processor",
+    "cpuCount": 32
+  }
+}
