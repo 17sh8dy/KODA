@@ -53,3 +53,22 @@ export type { Explanation } from "./project/explain.js";
 export { ERROR_CATALOG, explainDiagnostic } from "./project/errors.js";
 export type { CatalogEntry, DiagnosticExplanation } from "./project/errors.js";
 export type { Token } from "./nlu/text.js";
+
+export type {
+  Changeset,
+  CreateFile,
+  DeleteFile,
+  EditFile,
+  FileChange,
+  FileOperation,
+  FileSet,
+  MoveFile,
+  TextEdit,
+} from "./changeset/types.js";
+export { sha256Hex } from "./changeset/hash.js";
+export { checkPath, pathKey, DEFAULT_CHANGESET_POLICY } from "./changeset/paths.js";
+export type { ChangesetPolicy, PathProblem } from "./changeset/paths.js";
+export { validateChangeset } from "./changeset/validate.js";
+export type { ChangesetError, ChangesetErrorCode, ChangesetSummary, ChangesetValidation } from "./changeset/validate.js";
+export { applyChangeset, invertChangeset, editFile } from "./changeset/apply.js";
+export type { ApplyError, ApplyErrorCode, ApplyResult, InvertResult } from "./changeset/apply.js";
