@@ -1,6 +1,6 @@
 {
   "name": "koda-nova",
-  "displayName": "KODA",
+  "displayName": "KODA by Nova",
   "description": "Rename, delete, navigate and explain TypeScript code with plain-language requests. No AI model, nothing leaves your machine.",
   "version": "0.1.0",
   "publisher": "NovaDevTools",
