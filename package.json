@@ -15,17 +15,17 @@
     "bench/runner"
   ],
   "scripts": {
-    "build": "tsc -b && npm run build --workspace koda",
+    "build": "tsc -b && npm run build --workspace koda-nova",
     "typecheck": "tsc -b && tsc -p packages/extension --noEmit && tsc -p tsconfig.tests.json",
     "check": "node scripts/check-boundaries.mjs && npm run typecheck",
     "test": "vitest run",
-    "test:integration": "npm run test:integration --workspace koda",
-    "perf:extension": "npm run perf --workspace koda --",
+    "test:integration": "npm run test:integration --workspace koda-nova",
+    "perf:extension": "npm run perf --workspace koda-nova --",
     "bench": "node bench/runner/dist/cli.js",
     "interpret": "node bench/runner/dist/interpret-cli.js",
     "heldout:phase1": "node scripts/heldout-phase1.mjs",
     "clean": "tsc -b --clean",
-    "package": "tsc -b && npm run package --workspace koda"
+    "package": "tsc -b && npm run package --workspace koda-nova"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
