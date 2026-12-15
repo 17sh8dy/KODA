@@ -7,7 +7,7 @@ import type { KodaApi } from "../../src/extension.js";
 import type { PerfSnapshot } from "../../src/perf.js";
 
 export async function run(): Promise<void> {
-  const extension = vscode.extensions.getExtension<KodaApi>("Nova.koda");
+  const extension = vscode.extensions.getExtension<KodaApi>("NovaDevTools.koda");
   assert.ok(extension, "Koda extension not found");
   assert.equal(extension.isActive, false, "Koda must not activate at startup");
 
