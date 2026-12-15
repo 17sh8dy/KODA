@@ -1,0 +1,6 @@
+# Changelog
+
+## 0.1.0
+
+- Find usages, go to definition, explain code and explain compiler errors.
+- Rename and delete symbols with diff preview, compiler check, approval and undo.

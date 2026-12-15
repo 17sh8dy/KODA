@@ -7,10 +7,11 @@ It is a VS Code extension backed by an editor-independent core. Koda must unders
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 2 — understanding the project.** Koda reads TypeScript workspaces and answers
-> read-only requests (find usages, go to definition, explain code, explain errors). It does not
-> change code yet. Results: [Phase 1](docs/phase-1-results.md) (held-out evaluation pending),
-> [Phase 2](docs/phase-2-results.md).
+> Status: **Phase 3 — safe modification (0.1.0).** Koda answers read-only requests (find usages, go
+> to definition, explain code, explain errors) and renames or deletes symbols after you approve a
+> preview. Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
+> Phase 3 has no benchmark report yet. To try it: `npm run package`, then
+> `code --install-extension packages/extension/koda.vsix`.
 
 ## Principles
 

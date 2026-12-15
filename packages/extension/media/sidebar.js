@@ -23,6 +23,96 @@
     return Array.isArray(value) ? value.filter((s) => typeof s === "string") : [];
   }
 
+  function button(label, className, onClick) {
+    const node = el("button", className, label);
+    node.type = "button";
+    node.addEventListener("click", onClick);
+    return node;
+  }
+
+  function link(label, onClick) {
+    const node = el("a", "location", label);
+    node.href = "#";
+    node.addEventListener("click", (event) => {
+      event.preventDefault();
+      onClick();
+    });
+    return node;
+  }
+
+  function send(text) {
+    append(el("div", "msg user", text));
+    vscode.postMessage({ type: "instruction", text });
+  }
+
+  function appendLocations(card, locations) {
+    if (!Array.isArray(locations) || locations.length === 0) return;
+    const list = el("ul", "locations");
+    for (const loc of locations) {
+      if (!loc || typeof loc !== "object") continue;
+      const item = el("li");
+      item.appendChild(link(String(loc.label || ""), () => vscode.postMessage({ type: "open", file: loc.file, line: loc.line, column: loc.column })));
+      if (typeof loc.preview === "string" && loc.preview) item.appendChild(el("span", "preview", " " + loc.preview));
+      list.appendChild(item);
+    }
+    card.appendChild(list);
+  }
+
+  const proposals = new Map();
+
+  function renderProposal(p) {
+    if (!p || typeof p !== "object") return;
+    const card = el("div", "msg koda card proposal " + (p.ok ? "preview" : "refuse"));
+    card.appendChild(el("div", "headline", String(p.title || "")));
+    for (const line of strings(p.lines)) card.appendChild(el("div", "line", line));
+    appendLocations(card, p.locations);
+    if (p.ok) {
+      const files = Array.isArray(p.files) ? p.files : [];
+      const details = el("details");
+      details.open = !p.expandFirst;
+      details.appendChild(el("summary", "", files.length + " file(s) — click a file to see the diff"));
+      const list = el("ul", "locations");
+      for (const file of files) {
+        const item = el("li");
+        item.appendChild(link(String(file.path), () => vscode.postMessage({ type: "diff", id: p.id, file: file.path })));
+        item.appendChild(el("span", "preview", " " + file.edits + " change(s)"));
+        list.appendChild(item);
+      }
+      details.appendChild(list);
+      card.appendChild(details);
+
+      const actions = el("div", "actions");
+      const note = el("div", "meta");
+      let undo, apply, reject;
+      const act = (type) => {
+        apply.disabled = reject.disabled = undo.disabled = true;
+        vscode.postMessage({ type, id: p.id });
+      };
+      apply = button("Apply", "", () => act("approve"));
+      reject = button("Reject", "secondary", () => act("reject"));
+      undo = button("Undo", "secondary", () => act("undo"));
+      apply.disabled = !!p.expandFirst;
+      details.addEventListener("toggle", () => {
+        if (details.open && !reject.disabled) apply.disabled = false;
+      });
+      undo.hidden = true;
+      actions.append(apply, reject, undo);
+      card.append(actions, note);
+      proposals.set(p.id, { apply, reject, undo, note });
+    }
+    append(card);
+  }
+
+  function updateProposal(message) {
+    const controls = proposals.get(message.id);
+    if (!controls) return;
+    const { apply, reject, undo, note } = controls;
+    note.textContent = String(message.message || "");
+    apply.disabled = reject.disabled = undo.disabled = false;
+    apply.hidden = reject.hidden = message.state !== "pending";
+    undo.hidden = message.state !== "applied";
+  }
+
   function renderInterpretation(view) {
     if (!view || typeof view !== "object") return;
     const card = el("div", "msg koda card " + (typeof view.disposition === "string" ? view.disposition : ""));
@@ -40,7 +130,13 @@
     const choices = strings(view.choices);
     if (choices.length > 0) {
       const list = el("ul", "choices");
-      for (const c of choices) list.appendChild(el("li", "", c));
+      const retries = Array.isArray(view.retries) ? view.retries : [];
+      choices.forEach((choice, index) => {
+        const item = el("li");
+        const retry = retries[index];
+        item.appendChild(typeof retry === "string" && retry ? button(choice, "secondary", () => send(retry)) : el("span", "", choice));
+        list.appendChild(item);
+      });
       card.appendChild(list);
     }
     const corrections = strings(view.corrections);
@@ -57,23 +153,7 @@
       const card = el("div", "msg koda card result");
       card.appendChild(el("div", "headline", String(result.title || "")));
       for (const line of strings(result.lines)) card.appendChild(el("div", "line", line));
-      if (Array.isArray(result.locations) && result.locations.length > 0) {
-        const list = el("ul", "locations");
-        for (const loc of result.locations) {
-          if (!loc || typeof loc !== "object") continue;
-          const item = el("li");
-          const link = el("a", "location", String(loc.label || ""));
-          link.href = "#";
-          link.addEventListener("click", (event) => {
-            event.preventDefault();
-            vscode.postMessage({ type: "open", file: loc.file, line: loc.line, column: loc.column });
-          });
-          item.appendChild(link);
-          if (typeof loc.preview === "string" && loc.preview) item.appendChild(el("span", "preview", " " + loc.preview));
-          list.appendChild(item);
-        }
-        card.appendChild(list);
-      }
+      appendLocations(card, result.locations);
       append(card);
     }
   }
@@ -86,15 +166,15 @@
     else if (message.type === "interpretation") {
       renderInterpretation(message.view);
       renderResults(message.results);
-    }
+      renderProposal(message.proposal);
+    } else if (message.type === "proposalStatus") updateProposal(message);
   });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-    append(el("div", "msg user", text));
-    vscode.postMessage({ type: "instruction", text });
+    send(text);
     input.value = "";
   });
 
@@ -104,6 +184,22 @@
       form.requestSubmit();
     }
   });
+
+  const welcome = el("div", "msg koda");
+  welcome.appendChild(el("div", "", "Ask about your TypeScript project, or ask for a rename or delete. Nothing is changed without your approval. For example:"));
+  const examples = el("ul", "choices");
+  for (const example of ["explain this", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>"]) {
+    const item = el("li");
+    item.appendChild(
+      button(example, "secondary", () => {
+        input.value = example;
+        input.focus();
+      }),
+    );
+    examples.appendChild(item);
+  }
+  welcome.appendChild(examples);
+  append(welcome);
 
   vscode.postMessage({ type: "ready" });
 })();

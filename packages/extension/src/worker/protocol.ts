@@ -1,4 +1,5 @@
 /** Messages between the extension host (main thread) and the analysis worker. Plain data only. */
+import type { Proposal } from "@koda/core";
 import type { ResultView } from "../sidebar/view.js";
 import type { InterpretationView } from "../sidebar/view.js";
 
@@ -25,6 +26,7 @@ export interface InitResult {
 export interface InterpretResult {
   readonly view: InterpretationView;
   readonly results: readonly ResultView[];
+  readonly proposal?: Proposal;
 }
 
 export type WorkerMessage =

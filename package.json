@@ -24,12 +24,14 @@
     "bench": "node bench/runner/dist/cli.js",
     "interpret": "node bench/runner/dist/interpret-cli.js",
     "heldout:phase1": "node scripts/heldout-phase1.mjs",
-    "clean": "tsc -b --clean"
+    "clean": "tsc -b --clean",
+    "package": "tsc -b && npm run package --workspace koda"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
     "@types/vscode": "1.146.0",
     "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

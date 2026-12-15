@@ -1,5 +1,5 @@
 /** Turns interpretations and results into plain display data for the sidebar. Pure: no vscode import. */
-import type { Interpretation, SlotValue, StepResult } from "@koda/core";
+import type { Interpretation, Proposal, SlotValue, StepResult } from "@koda/core";
 
 export interface InterpretationView {
   readonly text: string;
@@ -11,6 +11,8 @@ export interface InterpretationView {
   readonly corrections: readonly string[];
   readonly question?: string;
   readonly choices: readonly string[];
+  /** The request to send when the choice at the same index is clicked ("" if not clickable). */
+  readonly retries: readonly string[];
   readonly note: string;
 }
 
@@ -30,7 +32,7 @@ export interface ResultView {
 
 const HEADLINES: Record<string, string> = {
   execute: "Understood (read-only)",
-  preview: "Understood — would need your approval to change code",
+  preview: "Understood — changes need your approval",
   clarify: "I need more information",
   refuse: "That's outside what I can do",
 };
@@ -51,7 +53,7 @@ function describeSlot(name: string, slot: SlotValue): string {
 export function toView(r: Interpretation, projectLoaded = false): InterpretationView {
   const note =
     r.decision.disposition === "preview"
-      ? "Koda does not change code yet — changes arrive in Phase 3."
+      ? "Nothing is written until you review the change and press Apply."
       : projectLoaded
         ? "Answers come from the TypeScript compiler's view of this workspace."
         : "No TypeScript workspace is open, so Koda can only show what it understood.";
@@ -67,7 +69,58 @@ export function toView(r: Interpretation, projectLoaded = false): Interpretation
     corrections: r.corrections.map((c) => `${c.from} → ${c.to}`),
     ...(r.clarification ? { question: r.clarification.question } : {}),
     choices: r.clarification?.choices ?? [],
+    retries: (r.clarification?.choices ?? []).map((choice) => retryWith(r, choice)),
     note,
+  };
+}
+
+/** The original request with the ambiguous words replaced by the chosen symbol. */
+function retryWith(r: Interpretation, choice: string): string {
+  for (const step of r.steps) {
+    for (const slot of Object.values(step.slots)) {
+      if (slot.kind !== "symbol" || slot.resolved || !slot.candidates.some((c) => c.qualifiedName === choice)) continue;
+      const at = r.text.toLowerCase().indexOf(slot.text.toLowerCase());
+      if (at >= 0) return r.text.slice(0, at) + choice + r.text.slice(at + slot.text.length);
+    }
+  }
+  return "";
+}
+
+export interface ProposalView {
+  readonly id: string;
+  readonly ok: boolean;
+  readonly title: string;
+  readonly lines: readonly string[];
+  readonly files: readonly { readonly path: string; readonly edits: number }[];
+  /** The user must open the file list before Apply is enabled. */
+  readonly expandFirst: boolean;
+  readonly locations: readonly LocationView[];
+}
+
+const toLocationView = (l: { file: string; line: number; column: number; preview?: string }): LocationView => ({
+  label: `${l.file}:${l.line}`,
+  preview: l.preview ?? "",
+  file: l.file,
+  line: l.line,
+  column: l.column,
+});
+
+export function toProposalView(id: string, p: Proposal): ProposalView {
+  if (!p.ok) return { id, ok: false, title: p.title, lines: [p.reason], files: [], expandFirst: false, locations: p.blockers.slice(0, 50).map(toLocationView) };
+  const v = p.verification;
+  const check = !v
+    ? "⚠ Not verified: the compiler check did not finish."
+    : v.introduced.length > 0
+      ? `⚠ Introduces ${v.introduced.length} new compiler error(s).`
+      : `✓ Compiler check: no new errors${v.fixed ? `, ${v.fixed} fixed` : ""}${v.unchanged ? ` (${v.unchanged} existing)` : ""}.`;
+  return {
+    id,
+    ok: true,
+    title: p.title,
+    lines: [check, ...(v?.introduced.slice(0, 10).map((d) => `${d.location.file}:${d.location.line} ${d.message}`) ?? []), ...p.warnings.map((w) => `⚠ ${w}`)],
+    files: p.changeset.operations.map((op) => ({ path: op.kind === "move" ? op.from : op.path, edits: op.kind === "edit" ? op.edits.length : 1 })),
+    expandFirst: p.summary.requiresExpansion,
+    locations: [],
   };
 }
 

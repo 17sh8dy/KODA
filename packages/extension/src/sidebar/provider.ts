@@ -9,6 +9,10 @@ export interface SidebarHooks {
   onReady(): void;
   /** Returns the reply for a validated instruction. */
   onInstruction(text: string): Promise<HostMessage>;
+  onApprove(id: string): void;
+  onReject(id: string): void;
+  onUndo(id: string): void;
+  onDiff(id: string, file: string): void;
   /** Opens a validated workspace-relative location. */
   onOpen(file: string, line: number, column: number): void;
   readonly log: vscode.LogOutputChannel;
@@ -40,15 +44,23 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       }
       if (message.type === "ready") {
         this.hooks.onReady();
-        this.#post({ type: "status", text: this.#status });
+        this.post({ type: "status", text: this.#status });
       } else if (message.type === "open") {
         this.hooks.onOpen(message.file, message.line, message.column);
-      } else {
+      } else if (message.type === "diff") {
+        this.hooks.onDiff(message.id, message.file);
+      } else if (message.type === "approve") {
+        this.hooks.onApprove(message.id);
+      } else if (message.type === "reject") {
+        this.hooks.onReject(message.id);
+      } else if (message.type === "undo") {
+        this.hooks.onUndo(message.id);
+      } else if (message.type === "instruction") {
         this.hooks.onInstruction(message.text).then(
-          (reply) => this.#post(reply),
+          (reply) => this.post(reply),
           (error: unknown) => {
             this.hooks.log.error(`Instruction failed: ${String(error)}`);
-            this.#post({ type: "reply", text: "Something went wrong — see Koda: Show Log." });
+            this.post({ type: "reply", text: "Something went wrong — see Koda: Show Log." });
           },
         );
       }
@@ -60,10 +72,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   setStatus(text: string): void {
     this.#status = text;
-    this.#post({ type: "status", text });
+    this.post({ type: "status", text });
   }
 
-  #post(message: HostMessage): void {
+  post(message: HostMessage): void {
     // HostMessage is plain data (strings, arrays); the webview renders it with textContent only.
     void this.#view?.webview.postMessage(message);
   }

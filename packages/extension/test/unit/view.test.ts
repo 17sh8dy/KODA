@@ -11,7 +11,7 @@ describe("toView", () => {
     expect(view.headline).toMatch(/approval/);
     expect(view.steps).toEqual([{ operation: "s1: create class", slots: ["name: Inventory"] }]);
     expect(view.corrections).toEqual(["creat → create"]);
-    expect(view.note).toMatch(/Phase 3/);
+    expect(view.note).toMatch(/Apply/);
   });
 
   it("shows clarification questions and choices", () => {

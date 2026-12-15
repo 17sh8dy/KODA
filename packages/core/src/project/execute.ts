@@ -23,7 +23,7 @@ export type StepResult =
 const MAX_LOCATIONS = 200;
 const MAX_DIAGNOSTICS = 20;
 
-/** Runs every step of a read-only interpretation whose decision is `execute`; otherwise returns []. */
+/** Runs every step of a read-only interpretation whose decision is `execute`; otherwise returns []. Changes go through `proposeChange`. */
 export function executeReadOnly(interpretation: Interpretation, model: ProjectModel, cursor: CursorContext = {}): StepResult[] {
   if (interpretation.decision.disposition !== "execute") return [];
   const results: StepResult[] = [];
@@ -110,7 +110,7 @@ export function executeReadOnly(interpretation: Interpretation, model: ProjectMo
         break;
       }
       default:
-        results.push({ step: step.id, kind: "message", title: "Not available yet", message: `"${step.operation}" changes code; changes arrive in Phase 3.` });
+        results.push({ step: step.id, kind: "message", title: "Not available yet", message: `"${step.operation}" changes code and needs your approval.` });
     }
   }
   return results;

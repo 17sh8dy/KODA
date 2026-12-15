@@ -1,6 +1,6 @@
 # Phase 3 plan — safe modification engine
 
-Status: **in progress** (2026-12-11) — step 1 done. Design: [ADR 0011](adr/0011-changesets-and-safe-modification.md).
+Status: **in progress** (2026-12-15) — steps 1–7 implemented; checked by hand only (no new tests, step 8 not done), at the user's request. Design: [ADR 0011](adr/0011-changesets-and-safe-modification.md).
 Roadmap row: "Safe modification engine (changesets, preview, diagnostic diff, undo, history)".
 
 ## Goal

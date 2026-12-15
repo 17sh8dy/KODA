@@ -72,3 +72,5 @@ export { validateChangeset } from "./changeset/validate.js";
 export type { ChangesetError, ChangesetErrorCode, ChangesetSummary, ChangesetValidation } from "./changeset/validate.js";
 export { applyChangeset, invertChangeset, editFile } from "./changeset/apply.js";
 export type { ApplyError, ApplyErrorCode, ApplyResult, InvertResult } from "./changeset/apply.js";
+export { proposeChange } from "./project/propose.js";
+export type { ModifiableProject, ProducerResult, Proposal, Verification } from "./project/propose.js";

@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import { AnalysisClient } from "./analysis-client.js";
 import { runBackgroundInit } from "./background/init.js";
+import { unsavedSources } from "./changes/apply.js";
+import { ChangeController } from "./changes/controller.js";
 import { PerfMarks, type PerfSnapshot } from "./perf.js";
 import type { HostMessage } from "./sidebar/protocol.js";
 import { SidebarProvider } from "./sidebar/provider.js";
@@ -38,12 +40,60 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   let ready = false;
   const workspaceFolder = () => vscode.workspace.workspaceFolders?.[0];
 
+  /** Starts (or restarts) the analysis worker and indexes the first workspace folder. */
+  async function startAnalysis() {
+    client?.dispose();
+    client = new AnalysisClient(context.asAbsolutePath("dist/worker.cjs"), (status) => sidebar.setStatus(status));
+    const folder = workspaceFolder();
+    return client.init(folder ? { root: folder.uri.fsPath } : {});
+  }
+
+  const describe = (files: number, symbols: number, indexMs: number) =>
+    files > 0 ? `Ready — ${files} files, ${symbols} symbols (indexed in ${indexMs} ms)` : "Ready — no TypeScript workspace open";
+
+  async function restart(): Promise<void> {
+    if (!initStarted) return;
+    ready = false;
+    let mine: AnalysisClient | undefined;
+    try {
+      const started = startAnalysis();
+      mine = client;
+      const { files, symbols, indexMs } = await started;
+      if (client !== mine) return; // replaced by a newer restart
+      ready = true;
+      sidebar.setStatus(describe(files, symbols, indexMs));
+    } catch (error) {
+      if (client !== mine) return;
+      sidebar.setStatus("Analysis failed — see Koda: Show Log");
+      log.error(`Analysis restart failed: ${String(error)}`);
+    }
+  }
+
   async function ask(text: string): Promise<HostMessage> {
+    if (client?.dead) await restart();
     if (!client || !ready) return { type: "reply", text: "Koda is still starting up. Try again in a moment." };
     const result = await client.interpret({ text, ...cursorInfo() });
     log.info(`Interpreted (${text.length} chars): ${result.view.disposition}`);
-    return { type: "interpretation", view: result.view, results: result.results };
+    const answer = { type: "interpretation" as const, view: result.view, results: result.results };
+    if (!result.proposal) return answer;
+    const folder = workspaceFolder();
+    const unsaved = folder ? unsavedSources(folder.uri) : [];
+    if (unsaved.length > 0) return { type: "reply", text: `Save your files first, then ask again: ${unsaved.join(", ")}` };
+    return { ...answer, proposal: changes.offer(result.proposal) };
   }
+
+  const changes: ChangeController = new ChangeController(
+    context.workspaceState,
+    () => workspaceFolder()?.uri,
+    (status) => sidebar.post({ type: "proposalStatus", ...status }),
+    async (files) => {
+      if (client && ready) await client.filesChanged({ files });
+    },
+  );
+  const failed = (error: unknown) => {
+    log.error(String(error));
+    void vscode.window.showErrorMessage("Koda: that didn't work — see Koda: Show Log.");
+  };
 
   const sidebar: SidebarProvider = new SidebarProvider(context.extensionUri, {
     log,
@@ -53,18 +103,13 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
       if (initStarted) return;
       initStarted = true;
       perf.mark("initStart");
-      void runBackgroundInit(cancellation.token, (status) => sidebar.setStatus(status), async () => {
-        client = new AnalysisClient(context.asAbsolutePath("dist/worker.cjs"), (status) => sidebar.setStatus(status));
-        context.subscriptions.push({ dispose: () => client?.dispose() });
-        const folder = workspaceFolder();
-        return client.init(folder ? { root: folder.uri.fsPath } : {});
-      }).then(
+      void runBackgroundInit(cancellation.token, (status) => sidebar.setStatus(status), startAnalysis).then(
         (result) => {
           perf.mark("initEnd");
           if (result.outcome === "completed") {
             ready = true;
             const { files, symbols, indexMs } = result.value;
-            sidebar.setStatus(files > 0 ? `Ready — ${files} files, ${symbols} symbols (indexed in ${indexMs} ms)` : "Ready — no TypeScript workspace open");
+            sidebar.setStatus(describe(files, symbols, indexMs));
           }
           log.info(`Background initialization ${result.outcome}. ${formatPerf(perf.snapshot())}`);
         },
@@ -75,6 +120,10 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
       );
     },
     onInstruction: ask,
+    onApprove: (id) => void changes.approve(id).catch(failed),
+    onReject: (id) => changes.reject(id),
+    onUndo: (id) => void changes.undo(id).catch(failed),
+    onDiff: (id, file) => void changes.diff(id, file).catch(failed),
     onOpen: (file, line, column) => {
       const folder = workspaceFolder();
       if (!folder) return;
@@ -96,6 +145,13 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
     }, 300);
   };
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.{ts,tsx,mts,cts}");
+  // A changed tsconfig or folder changes which files belong to the project.
+  const config = vscode.workspace.createFileSystemWatcher("**/tsconfig*.json");
+  let reindexTimer: ReturnType<typeof setTimeout> | undefined;
+  const reindex = () => {
+    if (reindexTimer) clearTimeout(reindexTimer);
+    reindexTimer = setTimeout(() => void restart(), 500);
+  };
 
   context.subscriptions.push(
     log,
@@ -105,7 +161,16 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
     watcher.onDidChange(queue),
     watcher.onDidCreate(queue),
     watcher.onDidDelete(queue),
-    vscode.window.registerWebviewViewProvider(SidebarProvider.viewId, sidebar),
+    config,
+    config.onDidChange(reindex),
+    config.onDidCreate(reindex),
+    config.onDidDelete(reindex),
+    vscode.workspace.onDidChangeWorkspaceFolders(reindex),
+    { dispose: () => client?.dispose() },
+    changes.register(),
+    vscode.window.registerWebviewViewProvider(SidebarProvider.viewId, sidebar, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.commands.registerCommand("koda.undoLastChange", () => changes.undo().catch(failed)),
+    vscode.commands.registerCommand("koda.restartAnalysis", reindex),
     vscode.commands.registerCommand("koda.focusSidebar", () => vscode.commands.executeCommand(`${SidebarProvider.viewId}.focus`)),
     vscode.commands.registerCommand("koda.showLog", () => log.show()),
   );

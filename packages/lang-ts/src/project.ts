@@ -4,7 +4,22 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { posix } from "node:path";
-import type { Conventions, DiagnosticInfo, Location, ProjectModel, SymbolEntry, SymbolFacts, SymbolKind, Vocabulary } from "@koda/core";
+import {
+  applyChangeset,
+  editFile,
+  type Changeset,
+  type Conventions,
+  type DiagnosticInfo,
+  type Location,
+  type ModifiableProject,
+  type ProducerResult,
+  type SymbolEntry,
+  type SymbolFacts,
+  type SymbolKind,
+  type TextEdit,
+  type Verification,
+  type Vocabulary,
+} from "@koda/core";
 import ts from "typescript";
 
 const SOURCE = /\.(ts|tsx|mts|cts)$/;
@@ -32,7 +47,7 @@ interface Declared {
   readonly exported: boolean;
 }
 
-export interface TsProject extends ProjectModel {
+export interface TsProject extends ModifiableProject {
   readonly root: string;
   /** Absolute paths of the analysed source files. */
   files(): readonly string[];
@@ -77,26 +92,32 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     const parsed = ts.parseJsonConfigFileContent(config.config ?? {}, ts.sys, root, undefined, configPath);
     compilerOptions = { ...parsed.options, noEmit: true };
     fileNames = parsed.fileNames.map(toPosix).filter((f) => !f.endsWith(".d.ts") || f.startsWith(root));
+    // Solution-style configs ("files": [] plus references) list nothing themselves.
+    if (!fileNames.some((f) => f.startsWith(root + "/") && !f.endsWith(".d.ts"))) scan(root, fileNames);
   } else {
     fileNames = [];
     scan(root, fileNames);
   }
   const projectFiles = new Set(fileNames.filter((f) => f.startsWith(root + "/") && !f.endsWith(".d.ts")));
   const versions = new Map<string, number>();
-  const overlay = new Map<string, string>();
+  const overlay = new Map<string, string | null>();
+  const read = (f: string): string | undefined => {
+    const held = overlay.get(toPosix(f));
+    return held === undefined ? ts.sys.readFile(f) : (held ?? undefined);
+  };
 
   const host: ts.LanguageServiceHost = {
     getScriptFileNames: () => [...fileNames],
     getScriptVersion: (f) => String(versions.get(toPosix(f)) ?? 0),
     getScriptSnapshot: (f) => {
-      const text = overlay.get(toPosix(f)) ?? ts.sys.readFile(f);
+      const text = read(f);
       return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
     },
     getCurrentDirectory: () => root,
     getCompilationSettings: () => compilerOptions,
     getDefaultLibFileName: (o) => ts.getDefaultLibFilePath(o),
-    fileExists: (f) => overlay.has(toPosix(f)) || ts.sys.fileExists(f),
-    readFile: (f) => overlay.get(toPosix(f)) ?? ts.sys.readFile(f),
+    fileExists: (f) => (overlay.has(toPosix(f)) ? overlay.get(toPosix(f)) !== null : ts.sys.fileExists(f)),
+    readFile: read,
     readDirectory: ts.sys.readDirectory,
     directoryExists: ts.sys.directoryExists,
     getDirectories: ts.sys.getDirectories,
@@ -104,7 +125,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
 
   // ---- symbol index (rebuilt lazily after edits) ----
-  let index: { byName: Map<string, Declared>; byNode: Map<ts.Node, Declared>; list: Declared[] } | undefined;
+  let index: { byName: Map<string, Declared>; byNode: Map<ts.Node, Declared>; list: Declared[]; clashes: Map<string, Set<string>> } | undefined;
   const program = () => service.getProgram()!;
   const relative = (file: string) => posix.relative(root, toPosix(file));
 
@@ -112,8 +133,14 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     const byName = new Map<string, Declared>();
     const byNode = new Map<ts.Node, Declared>();
     const list: Declared[] = [];
+    const clashes = new Map<string, Set<string>>();
     const add = (d: Declared) => {
-      if (byName.has(d.qualified)) return; // overloads / merged declarations: first wins
+      const first = byName.get(d.qualified);
+      if (first) {
+        // Overloads and merged declarations share a file; the same name in another file is a different symbol.
+        if (first.file !== d.file) clashes.set(d.qualified, (clashes.get(d.qualified) ?? new Set([first.file])).add(d.file));
+        return;
+      }
       byName.set(d.qualified, d);
       byNode.set(d.node, d);
       list.push(d);
@@ -165,7 +192,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
         }
       }
     }
-    return { byName, byNode, list };
+    return { byName, byNode, list, clashes };
   }
   const idx = () => (index ??= buildIndex());
 
@@ -426,6 +453,211 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     };
   }
 
+  // ---- modifications (ADR 0011): compute changes and check them; never write ----
+
+  /** The declaration to change, or why changing it would be guesswork. */
+  function changeable(qualifiedName: string): Declared | string {
+    const d = idx().byName.get(qualifiedName);
+    if (!d) return `I couldn't find ${qualifiedName} in this project.`;
+    const files = idx().clashes.get(qualifiedName) ?? (d.container ? idx().clashes.get(d.container) : undefined);
+    if (files) return `Several different declarations are named ${qualifiedName} (${[...files].join(", ")}), so I can't be sure which one you mean.`;
+    return d;
+  }
+
+  /** Files Koda does not analyse that mention `name`: they would not be updated. */
+  function outsideMentions(name: string): string[] {
+    const all: string[] = [];
+    scan(root, all);
+    const word = new RegExp(`(?<![\\w$])${name.replace(/[$]/g, "\\$&")}(?![\\w$])`);
+    const missed = all.filter((f) => !projectFiles.has(f) && word.test(ts.sys.readFile(f) ?? "")).map(relative);
+    if (missed.length === 0) return [];
+    return [`${missed.length} file(s) outside the TypeScript project also mention "${name}" and will not be changed: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? ", …" : ""}`];
+  }
+
+  function changesetOf(description: string, edits: Map<string, TextEdit[]>): Changeset {
+    const operations = [...edits]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([file, list]) => editFile(relative(file), program().getSourceFile(file)!.text, list.sort((a, b) => a.start - b.start)));
+    return { description, operations };
+  }
+
+  function rename(qualifiedName: string, newName: string): ProducerResult {
+    const d = changeable(qualifiedName);
+    if (typeof d === "string") return { ok: false, reason: d };
+    const no = (reason: string): ProducerResult => ({ ok: false, reason });
+
+    const bare = newName.replace(/^#/, "");
+    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, bare);
+    const token = scanner.scan();
+    if (!/^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(bare) || (token >= ts.SyntaxKind.FirstReservedWord && token <= ts.SyntaxKind.LastReservedWord)) {
+      return no(`"${newName}" is not a valid TypeScript name.`);
+    }
+    if (bare === d.name) return no("That is already its name.");
+    const wanted = d.container ? `${d.container}.${bare}` : bare;
+    if (idx().byName.has(wanted)) return no(`${wanted} already exists.`);
+
+    const source = d.nameNode.getSourceFile();
+    const position = d.nameNode.getStart();
+    const info = service.getRenameInfo(source.fileName, position, {});
+    if (!info.canRename) return no(info.localizedErrorMessage);
+    const found = service.findRenameLocations(source.fileName, position, false, false, { providePrefixAndSuffixTextForRename: true }) ?? [];
+    if (found.length === 0) return no("The compiler found nothing to rename.");
+
+    const edits = new Map<string, TextEdit[]>();
+    for (const at of found) {
+      const file = toPosix(at.fileName);
+      if (!projectFiles.has(file)) return no(`It is also used in ${file.startsWith(root + "/") ? relative(file) : file}, which Koda does not edit.`);
+      const list = edits.get(file) ?? [];
+      list.push({ start: at.textSpan.start, end: at.textSpan.start + at.textSpan.length, newText: `${at.prefixText ?? ""}${bare}${at.suffixText ?? ""}` });
+      edits.set(file, list);
+    }
+    const changeset = changesetOf(`Rename ${qualifiedName} to ${bare}`, edits);
+
+    // A name can capture or be captured by another one and still compile: the renamed symbol must
+    // have exactly the same places as before.
+    const after = withChangeset(changeset, () => {
+      const renamed = idx().byName.get(wanted);
+      if (!renamed) return undefined;
+      return service.findRenameLocations(renamed.nameNode.getSourceFile().fileName, renamed.nameNode.getStart(), false, false, {})?.length;
+    });
+    if (after !== found.length) return no(`Renaming to "${bare}" would change what some code refers to (the name is already in use nearby).`);
+
+    return { ok: true, changeset, places: found.length, warnings: outsideMentions(d.name) };
+  }
+
+  function remove(qualifiedName: string): ProducerResult {
+    const d = changeable(qualifiedName);
+    if (typeof d === "string") return { ok: false, reason: d };
+
+    const symbol = program().getTypeChecker().getSymbolAtLocation(d.nameNode);
+    const declarations: readonly ts.Node[] = symbol?.declarations ?? [d.node];
+    if (declarations.some((n) => !projectFiles.has(toPosix(n.getSourceFile().fileName)))) {
+      return { ok: false, reason: "It is also declared outside the files Koda edits." };
+    }
+    const inside = (file: string, pos: number) =>
+      declarations.some((n) => toPosix(n.getSourceFile().fileName) === file && pos >= n.getStart() && pos < n.getEnd());
+
+    const blockers: Location[] = [];
+    for (const group of service.findReferences(d.nameNode.getSourceFile().fileName, d.nameNode.getStart()) ?? []) {
+      for (const ref of group.references) {
+        const file = toPosix(ref.fileName);
+        const sf = program().getSourceFile(file);
+        if (ref.isDefinition || !sf || inside(file, ref.textSpan.start)) continue;
+        blockers.push(location(sf, ref.textSpan.start));
+      }
+    }
+    if (blockers.length > 0) {
+      return { ok: false, reason: `${qualifiedName} is still used in ${blockers.length} place(s). Remove those first.`, blockers: sortLocations(blockers) };
+    }
+
+    const edits = new Map<string, TextEdit[]>();
+    for (const node of declarations) {
+      const sf = node.getSourceFile();
+      let target: ts.Node = node;
+      if (ts.isVariableDeclaration(node)) {
+        const list = node.parent;
+        if (!ts.isVariableDeclarationList(list) || list.declarations.length > 1) {
+          return { ok: false, reason: "It is declared together with other variables; split the declaration first." };
+        }
+        target = list.parent;
+      }
+      const file = toPosix(sf.fileName);
+      const spans = edits.get(file) ?? [];
+      spans.push({ ...removalSpan(sf, target), newText: "" });
+      edits.set(file, spans);
+    }
+    return {
+      ok: true,
+      changeset: changesetOf(`Delete ${qualifiedName}`, edits),
+      places: declarations.length,
+      warnings: outsideMentions(d.name),
+    };
+  }
+
+  /** A declaration with its doc comment and its own lines, leaving no doubled blank line. */
+  function removalSpan(sf: ts.SourceFile, node: ts.Node): { start: number; end: number } {
+    const text = sf.text;
+    let start = node.getStart(sf, true);
+    let end = node.getEnd();
+    if (text[end] === "," || text[end] === ";") end++;
+    const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+    const rest = /^[ \t]*(\r?\n|$)/.exec(text.slice(end));
+    if (text.slice(lineStart, start).trim() !== "" || !rest) return { start, end };
+    start = lineStart;
+    end += rest[0].length;
+    const blankBefore = start === 0 || /\n[ \t]*\r?\n$/.test(text.slice(0, start));
+    const blankAfter = /^[ \t]*\r?\n/.exec(text.slice(end));
+    if (blankBefore && blankAfter) end += blankAfter[0].length;
+    return { start, end };
+  }
+
+  /** Runs `work` with the changeset applied in memory only, then restores the project. */
+  function withChangeset<T>(changeset: Changeset, work: () => T): T {
+    const before = new Map<string, string>();
+    for (const op of changeset.operations) {
+      const path = posix.join(root, op.kind === "move" ? op.from : op.path);
+      const text = read(path);
+      if (text !== undefined) before.set(relative(path), text);
+    }
+    const applied = applyChangeset(changeset, before);
+    if (!applied.ok) throw new Error(applied.error.message);
+    const held = new Map(overlay);
+    const names = [...fileNames];
+    const files = [...projectFiles];
+    const bump = () => {
+      for (const change of applied.changes) {
+        const path = posix.join(root, change.path);
+        versions.set(path, (versions.get(path) ?? 0) + 1);
+      }
+      index = undefined;
+    };
+    try {
+      for (const change of applied.changes) {
+        const path = posix.join(root, change.path);
+        overlay.set(path, change.after ?? null);
+        if (change.after === undefined) {
+          projectFiles.delete(path);
+          fileNames = fileNames.filter((f) => f !== path);
+        } else if (!projectFiles.has(path)) {
+          projectFiles.add(path);
+          fileNames.push(path);
+        }
+      }
+      bump();
+      return work();
+    } finally {
+      overlay.clear();
+      for (const [path, text] of held) overlay.set(path, text);
+      fileNames = names;
+      projectFiles.clear();
+      for (const path of files) projectFiles.add(path);
+      bump();
+    }
+  }
+
+  function verify(changeset: Changeset, renamed?: { readonly from: string; readonly to: string }): Verification {
+    const errors = () => diagnostics().filter((d) => d.category === "error");
+    // Matched without line numbers, so edits that only move code do not look like new errors.
+    const key = (d: DiagnosticInfo, message: string) => `${d.location.file}\0${d.code}\0${message}`;
+    const remaining = new Map<string, number>();
+    const before = errors();
+    for (const d of before) {
+      const k = key(d, renamed ? d.message.split(`'${renamed.from}'`).join(`'${renamed.to}'`) : d.message);
+      remaining.set(k, (remaining.get(k) ?? 0) + 1);
+    }
+    const introduced: DiagnosticInfo[] = [];
+    let unchanged = 0;
+    for (const d of withChangeset(changeset, errors)) {
+      const k = key(d, d.message);
+      const count = remaining.get(k) ?? 0;
+      if (count > 0) {
+        remaining.set(k, count - 1);
+        unchanged++;
+      } else introduced.push(d);
+    }
+    return { introduced, fixed: before.length - unchanged, unchanged };
+  }
+
   return {
     root,
     files: () => [...projectFiles].sort(),
@@ -446,6 +678,9 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     diagnostics,
     symbolAt,
     conventions,
+    rename,
+    remove,
+    verify,
     updateFile(absolutePath, text) {
       const file = toPosix(absolutePath);
       if (!file.startsWith(root + "/") || !SOURCE.test(file) || file.endsWith(".d.ts")) return;

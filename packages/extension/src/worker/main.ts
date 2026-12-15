@@ -4,7 +4,7 @@
  */
 import { posix } from "node:path";
 import { parentPort } from "node:worker_threads";
-import { createInterpreter, DEFAULT_PIPELINE, executeReadOnly, type Interpreter } from "@koda/core";
+import { createCatalogRegistry, createInterpreter, DEFAULT_PIPELINE, executeReadOnly, proposeChange, type Interpreter } from "@koda/core";
 import { createTsProject, type TsProject } from "@koda/lang-ts";
 import { toResultViews, toView } from "../sidebar/view.js";
 import type { InitResult, InterpretResult, WorkerMessage, WorkerRequest } from "./protocol.js";
@@ -15,6 +15,8 @@ if (!port) throw new Error("worker.cjs must run in a worker thread");
 let project: TsProject | undefined;
 let interpreter: Interpreter = createInterpreter({ config: DEFAULT_PIPELINE });
 let vocabularyKey = "";
+const registry = createCatalogRegistry();
+const isWrite = (operation: string) => registry.get(operation)?.effect === "write";
 
 const send = (message: WorkerMessage) => port.postMessage(message);
 const toPosix = (p: string) => p.replace(/\\/g, "/");
@@ -57,7 +59,12 @@ function handle(request: WorkerRequest): unknown {
       const selection = atCursor ?? cursor?.selectedText;
       const interpretation = interpreter.interpret(request.text, { ...(selection ? { selection } : {}), ...(file ? { file } : {}) });
       const results = project ? executeReadOnly(interpretation, project, file ? { file, line: cursor!.line, column: cursor!.column } : {}) : [];
-      const result: InterpretResult = { view: toView(interpretation, project !== undefined), results: toResultViews(results) };
+      const proposal = project ? proposeChange(interpretation, project, isWrite) : undefined;
+      const result: InterpretResult = {
+        view: toView(interpretation, project !== undefined),
+        results: toResultViews(results),
+        ...(proposal ? { proposal } : {}),
+      };
       return result;
     }
   }

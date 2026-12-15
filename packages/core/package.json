@@ -5,6 +5,7 @@
   "description": "Koda core: plans, operations and confidence/safety policy. No runtime dependencies; no Node or VS Code APIs.",
   "license": "UNLICENSED",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

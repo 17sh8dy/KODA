@@ -1,8 +1,8 @@
 {
   "name": "koda",
   "displayName": "Koda",
-  "description": "Deterministic code intelligence — no AI model required.",
-  "version": "0.0.1",
+  "description": "Rename, delete, navigate and explain TypeScript code with plain-language requests. No AI model, nothing leaves your machine.",
+  "version": "0.1.0",
   "publisher": "koda-local",
   "private": true,
   "license": "UNLICENSED",
@@ -18,7 +18,9 @@
   "activationEvents": [
     "onView:koda.sidebar",
     "onCommand:koda.focusSidebar",
-    "onCommand:koda.showLog"
+    "onCommand:koda.showLog",
+    "onCommand:koda.undoLastChange",
+    "onCommand:koda.restartAnalysis"
   ],
   "contributes": {
     "viewsContainers": {
@@ -49,16 +51,40 @@
         "command": "koda.showLog",
         "title": "Show Log",
         "category": "Koda"
+      },
+      {
+        "command": "koda.undoLastChange",
+        "title": "Undo Last Change",
+        "category": "Koda"
+      },
+      {
+        "command": "koda.restartAnalysis",
+        "title": "Restart Analysis",
+        "category": "Koda"
       }
     ]
   },
   "scripts": {
     "build": "node esbuild.mjs",
     "test:integration": "node esbuild.mjs --tests && node test/integration/run.mjs",
-    "perf": "node esbuild.mjs --tests && node test/integration/perf.mjs"
+    "perf": "node esbuild.mjs --tests && node test/integration/perf.mjs",
+    "package": "node esbuild.mjs && vsce package --no-dependencies --allow-missing-repository --skip-license --out koda.vsix"
   },
   "dependencies": {
     "@koda/core": "0.0.1",
     "@koda/lang-ts": "0.1.0"
+  },
+  "keywords": [
+    "typescript",
+    "refactoring",
+    "rename",
+    "navigation",
+    "offline"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
   }
 }

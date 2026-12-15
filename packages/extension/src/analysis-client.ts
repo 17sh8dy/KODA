@@ -9,6 +9,7 @@ export class AnalysisClient {
   readonly #worker: Worker;
   readonly #pending = new Map<number, Pending>();
   #nextId = 1;
+  #dead: Error | undefined;
 
   constructor(workerPath: string, onStatus: (text: string) => void) {
     this.#worker = new Worker(workerPath);
@@ -39,11 +40,17 @@ export class AnalysisClient {
     return this.#request("filesChanged", payload);
   }
 
+  /** True once the worker has stopped; a new client is then needed. */
+  get dead(): boolean {
+    return this.#dead !== undefined;
+  }
+
   dispose(): void {
     void this.#worker.terminate();
   }
 
   #request(type: WorkerRequest["type"], payload: object): Promise<unknown> {
+    if (this.#dead) return Promise.reject(this.#dead);
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
@@ -52,6 +59,7 @@ export class AnalysisClient {
   }
 
   #failAll(error: Error): void {
+    this.#dead = error;
     for (const p of this.#pending.values()) p.reject(error);
     this.#pending.clear();
   }
