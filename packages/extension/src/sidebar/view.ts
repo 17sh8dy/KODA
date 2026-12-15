@@ -56,7 +56,7 @@ export function toView(r: Interpretation, projectLoaded = false): Interpretation
       ? "Nothing is written until you review the change and press Apply."
       : projectLoaded
         ? "Answers come from the TypeScript compiler's view of this workspace."
-        : "No TypeScript workspace is open, so Koda can only show what it understood.";
+        : "No TypeScript workspace is open, so KODA can only show what it understood.";
   return {
     text: r.text,
     disposition: r.decision.disposition,

@@ -1,5 +1,5 @@
 /**
- * The only code in Koda that writes to the user's files (ADR 0011). Reached only from an explicit
+ * The only code in KODA that writes to the user's files (ADR 0011). Reached only from an explicit
  * approval or undo.
  */
 import { realpath } from "node:fs/promises";
@@ -21,7 +21,7 @@ function isInside(root: string, target: string): boolean {
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 }
 
-/** Unsaved TypeScript files inside the folder: Koda reads from disk, so it must not ignore them. */
+/** Unsaved TypeScript files inside the folder: KODA reads from disk, so it must not ignore them. */
 export function unsavedSources(folder: vscode.Uri): string[] {
   return vscode.workspace.textDocuments
     .filter((d) => d.isDirty && d.uri.scheme === "file" && SOURCE.test(d.uri.fsPath) && isInside(folder.fsPath, d.uri.fsPath))
@@ -34,8 +34,8 @@ export async function prepare(folder: vscode.Uri, changeset: Changeset): Promise
   const documents = new Map<string, vscode.TextDocument>();
   const root = await realpath(folder.fsPath);
   for (const op of changeset.operations) {
-    // Koda's operations only edit; other kinds are refused until something produces them.
-    if (op.kind !== "edit") return { ok: false, message: `Koda cannot ${op.kind} files.` };
+    // KODA's operations only edit; other kinds are refused until something produces them.
+    if (op.kind !== "edit") return { ok: false, message: `KODA cannot ${op.kind} files.` };
     const problem = checkPath(op.path);
     if (problem) return { ok: false, message: `"${op.path}" is not an allowed path (${problem}).` };
     const uri = vscode.Uri.joinPath(folder, op.path);

@@ -1,9 +1,9 @@
-# Koda
+# KODA
 
-Ask for things about your TypeScript project in plain language. Koda uses the TypeScript compiler,
+Ask for things about your TypeScript project in plain language. KODA uses the TypeScript compiler,
 not an AI model, and nothing leaves your machine.
 
-Open a folder with TypeScript files, click the **Koda** icon in the activity bar, and type.
+Open a folder with TypeScript files, click the **KODA** icon in the activity bar, and type.
 
 | Ask | What happens |
 |---|---|
@@ -18,12 +18,16 @@ Open a folder with TypeScript files, click the **Koda** icon in the activity bar
 
 - Nothing is written until you press **Apply**. Every change shows the resolved target, a diff per
   file, and whether it would introduce compiler errors.
-- Undo with **Undo** on the card, **Koda: Undo Last Change**, or the editor's own undo.
-- Koda refuses if files are unsaved or changed after the preview was made.
-- Koda never runs your code, installs packages or runs git.
+- Undo with **Undo** on the card, **KODA: Undo Last Change**, or the editor's own undo.
+- KODA refuses if files are unsaved or changed after the preview was made.
+- KODA never runs your code, installs packages or runs git.
 
 ## Limits
 
 - TypeScript only (`.ts`, `.tsx`, `.mts`, `.cts`), first workspace folder only.
 - The only changes are rename and delete. It does not write new code.
 - It can misread a request. Check the title of a preview before applying it.
+
+## License
+
+© 2026 Nova. Licensed under the Apache License 2.0.

@@ -1,13 +1,13 @@
-# Koda
+# KODA
 
-**Koda** is an experiment: how capable can a programming assistant become using conventional
+**KODA** is an experiment: how capable can a programming assistant become using conventional
 software engineering — deterministic algorithms, compilers, static analysis — **without any AI model**?
 
-It is a VS Code extension backed by an editor-independent core. Koda must understand projects,
+It is a VS Code extension backed by an editor-independent core. KODA must understand projects,
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 3 — safe modification (0.1.0).** Koda answers read-only requests (find usages, go
+> Status: **Phase 3 — safe modification (0.1.0).** KODA answers read-only requests (find usages, go
 > to definition, explain code, explain errors) and renames or deletes symbols after you approve a
 > preview. Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
 > Phase 3 has no benchmark report yet. To try it: `npm run package`, then
@@ -56,3 +56,7 @@ Press **F5** in VS Code to launch the Extension Development Host.
 - **Development Node** (`.nvmrc`, Node 24): builds, unit tests, benchmarks.
 - **Extension host Node**: bundled inside VS Code's Electron and chosen by VS Code, not by this repo.
   The integration/perf run records the actual `process.versions.node` / `electron`.
+
+## License
+
+© 2026 Nova. Licensed under the [Apache License 2.0](LICENSE).

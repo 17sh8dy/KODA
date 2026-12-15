@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "description": "Koda: a deterministic (no AI model) code-intelligence experiment for VS Code.",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"
@@ -35,5 +35,6 @@
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
-  }
+  },
+  "author": "Nova"
 }

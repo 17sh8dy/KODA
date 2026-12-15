@@ -40,6 +40,9 @@ const tsLib = dirname(createRequire(import.meta.url).resolve("typescript"));
 mkdirSync("dist", { recursive: true });
 for (const file of readdirSync(tsLib).filter((f) => /^lib\..*\.d\.ts$/.test(f))) copyFileSync(join(tsLib, file), join("dist", file));
 
+// The bundle contains the compiler, so its notices ship with it.
+copyFileSync(join(tsLib, "..", "ThirdPartyNoticeText.txt"), "dist/TypeScript-ThirdPartyNotices.txt");
+
 if (process.argv.includes("--tests")) {
   await build({
     ...common,

@@ -49,7 +49,7 @@ export class ChangeController {
     const folder = this.folder();
     if (!proposal || !folder) return;
     const prepared = await prepare(folder, proposal.changeset);
-    if (!prepared.ok) return void vscode.window.showWarningMessage(`Koda: ${prepared.message}`);
+    if (!prepared.ok) return void vscode.window.showWarningMessage(`KODA: ${prepared.message}`);
     const change = prepared.value.changes.find((c) => c.path === path);
     if (!change) return;
     const side = (name: string, text: string) => {
@@ -57,7 +57,7 @@ export class ChangeController {
       this.#contents.set(uri.path, text);
       return uri;
     };
-    await vscode.commands.executeCommand("vscode.diff", side("before", change.before ?? ""), side("after", change.after ?? ""), `${path} (Koda preview)`);
+    await vscode.commands.executeCommand("vscode.diff", side("before", change.before ?? ""), side("after", change.after ?? ""), `${path} (KODA preview)`);
   }
 
   reject(id: string): void {
@@ -92,7 +92,7 @@ export class ChangeController {
     const entry = id ? history.find((h) => h.id === id) : history.at(-1);
     if (!folder || !entry) {
       if (id) this.report({ id, state: "failed", message: "That change is no longer in the history." });
-      else void vscode.window.showInformationMessage("Koda: there is nothing to undo.");
+      else void vscode.window.showInformationMessage("KODA: there is nothing to undo.");
       return;
     }
     if (this.#busy) return this.report({ id: entry.id, state: "applied", message: "Another change is being applied." });
@@ -101,13 +101,13 @@ export class ChangeController {
       const result = await write(folder, entry.inverse);
       if (!result.ok) {
         const message = `Can't undo "${entry.title}". ${result.message}`;
-        void vscode.window.showWarningMessage(`Koda: ${message}`);
+        void vscode.window.showWarningMessage(`KODA: ${message}`);
         return this.report({ id: entry.id, state: "applied", message });
       }
       await this.state.update(HISTORY_KEY, history.filter((h) => h !== entry));
       await this.#notify(folder, entry.inverse);
       this.report({ id: entry.id, state: "undone", message: "Undone." });
-      if (!id) void vscode.window.showInformationMessage(`Koda: undid "${entry.title}".`);
+      if (!id) void vscode.window.showInformationMessage(`KODA: undid "${entry.title}".`);
     } finally {
       this.#busy = false;
     }
@@ -131,7 +131,7 @@ async function confirmRisk(proposal: Ok): Promise<boolean> {
         .slice(0, 5)
         .map((d) => `${d.location.file}:${d.location.line} ${d.message}`)
         .join("\n")
-    : "Koda could not check this change for compiler errors.";
+    : "KODA could not check this change for compiler errors.";
   const message = verification ? `This change introduces ${verification.introduced.length} compiler error(s).` : "This change is not verified.";
   return (await vscode.window.showWarningMessage(message, { modal: true, detail }, "Apply anyway")) === "Apply anyway";
 }

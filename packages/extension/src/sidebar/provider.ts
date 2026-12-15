@@ -60,7 +60,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
           (reply) => this.post(reply),
           (error: unknown) => {
             this.hooks.log.error(`Instruction failed: ${String(error)}`);
-            this.post({ type: "reply", text: "Something went wrong — see Koda: Show Log." });
+            this.post({ type: "reply", text: "Something went wrong — see KODA: Show Log." });
           },
         );
       }
@@ -92,13 +92,13 @@ function renderHtml(webview: vscode.Webview, media: vscode.Uri): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}">
-<title>Koda</title>
+<title>KODA</title>
 </head>
 <body>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <div id="log" class="log" aria-live="polite"></div>
 <form id="form" class="composer">
-  <textarea id="input" rows="3" placeholder="Describe what you want Koda to do…" aria-label="Instruction"></textarea>
+  <textarea id="input" rows="3" placeholder="Describe what you want KODA to do…" aria-label="Instruction"></textarea>
   <button type="submit">Send</button>
 </form>
 <script nonce="${nonce}" src="${js}"></script>

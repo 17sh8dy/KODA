@@ -33,7 +33,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   if (globalThis.__kodaModuleEnd !== undefined) perf.mark("moduleEnd", globalThis.__kodaModuleEnd);
   perf.mark("activateStart");
 
-  const log = vscode.window.createOutputChannel("Koda", { log: true });
+  const log = vscode.window.createOutputChannel("KODA", { log: true });
   const cancellation = new vscode.CancellationTokenSource();
   let initStarted = false;
   let client: AnalysisClient | undefined;
@@ -64,14 +64,14 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
       sidebar.setStatus(describe(files, symbols, indexMs));
     } catch (error) {
       if (client !== mine) return;
-      sidebar.setStatus("Analysis failed — see Koda: Show Log");
+      sidebar.setStatus("Analysis failed — see KODA: Show Log");
       log.error(`Analysis restart failed: ${String(error)}`);
     }
   }
 
   async function ask(text: string): Promise<HostMessage> {
     if (client?.dead) await restart();
-    if (!client || !ready) return { type: "reply", text: "Koda is still starting up. Try again in a moment." };
+    if (!client || !ready) return { type: "reply", text: "KODA is still starting up. Try again in a moment." };
     const result = await client.interpret({ text, ...cursorInfo() });
     log.info(`Interpreted (${text.length} chars): ${result.view.disposition}`);
     const answer = { type: "interpretation" as const, view: result.view, results: result.results };
@@ -92,7 +92,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   );
   const failed = (error: unknown) => {
     log.error(String(error));
-    void vscode.window.showErrorMessage("Koda: that didn't work — see Koda: Show Log.");
+    void vscode.window.showErrorMessage("KODA: that didn't work — see KODA: Show Log.");
   };
 
   const sidebar: SidebarProvider = new SidebarProvider(context.extensionUri, {
@@ -114,7 +114,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
           log.info(`Background initialization ${result.outcome}. ${formatPerf(perf.snapshot())}`);
         },
         (error: unknown) => {
-          sidebar.setStatus("Initialization failed — see Koda: Show Log");
+          sidebar.setStatus("Initialization failed — see KODA: Show Log");
           log.error(`Background initialization failed: ${String(error)}`);
         },
       );

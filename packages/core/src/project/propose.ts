@@ -57,7 +57,7 @@ export function proposeChange(
   if (!step) return undefined;
   if (writes.length > 1) return no("One change at a time", "This asks for more than one change. Ask for them one by one so each can be reviewed.");
   if (step.operation !== "rename_symbol" && step.operation !== "delete_symbol") {
-    return no("Not available yet", `Koda can rename and delete symbols. It cannot "${step.operation.replace(/_/g, " ")}" yet.`);
+    return no("Not available yet", `KODA can rename and delete symbols. It cannot "${step.operation.replace(/_/g, " ")}" yet.`);
   }
 
   // The target may come from an earlier step ("find X and rename it").

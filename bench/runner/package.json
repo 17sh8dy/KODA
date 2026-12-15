@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Koda benchmark runner: reproducible run records, dataset validation, held-out guard.",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,5 +13,6 @@
   "dependencies": {
     "@koda/core": "0.0.1",
     "@koda/lang-ts": "0.1.0"
-  }
+  },
+  "author": "Nova"
 }

@@ -464,7 +464,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     return d;
   }
 
-  /** Files Koda does not analyse that mention `name`: they would not be updated. */
+  /** Files KODA does not analyse that mention `name`: they would not be updated. */
   function outsideMentions(name: string): string[] {
     const all: string[] = [];
     scan(root, all);
@@ -506,7 +506,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     const edits = new Map<string, TextEdit[]>();
     for (const at of found) {
       const file = toPosix(at.fileName);
-      if (!projectFiles.has(file)) return no(`It is also used in ${file.startsWith(root + "/") ? relative(file) : file}, which Koda does not edit.`);
+      if (!projectFiles.has(file)) return no(`It is also used in ${file.startsWith(root + "/") ? relative(file) : file}, which KODA does not edit.`);
       const list = edits.get(file) ?? [];
       list.push({ start: at.textSpan.start, end: at.textSpan.start + at.textSpan.length, newText: `${at.prefixText ?? ""}${bare}${at.suffixText ?? ""}` });
       edits.set(file, list);
@@ -532,7 +532,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     const symbol = program().getTypeChecker().getSymbolAtLocation(d.nameNode);
     const declarations: readonly ts.Node[] = symbol?.declarations ?? [d.node];
     if (declarations.some((n) => !projectFiles.has(toPosix(n.getSourceFile().fileName)))) {
-      return { ok: false, reason: "It is also declared outside the files Koda edits." };
+      return { ok: false, reason: "It is also declared outside the files KODA edits." };
     }
     const inside = (file: string, pos: number) =>
       declarations.some((n) => toPosix(n.getSourceFile().fileName) === file && pos >= n.getStart() && pos < n.getEnd());

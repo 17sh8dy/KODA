@@ -1,0 +1,7 @@
+KODA
+Copyright © 2026 Nova
+
+Licensed under the Apache License, Version 2.0.
+
+The packaged extension includes the TypeScript compiler, Copyright (c) Microsoft Corporation,
+under the Apache License, Version 2.0. Its third-party notices are in dist/TypeScript-ThirdPartyNotices.txt.
