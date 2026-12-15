@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Added links to the source code and issue tracker.
+
 ## 0.1.0
 
 - Find usages, go to definition, explain code and explain compiler errors.

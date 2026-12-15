@@ -2,7 +2,7 @@
   "name": "koda-nova",
   "displayName": "KODA by Nova",
   "description": "Rename, delete, navigate and explain TypeScript code with plain-language requests. No AI model, nothing leaves your machine.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "NovaDevTools",
   "private": true,
   "license": "Apache-2.0",
@@ -88,5 +88,14 @@
     "virtualWorkspaces": false
   },
   "author": "Nova",
-  "icon": "media/icon.png"
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/17sh8dy/KODA.git",
+    "directory": "packages/extension"
+  },
+  "homepage": "https://github.com/17sh8dy/KODA#readme",
+  "bugs": {
+    "url": "https://github.com/17sh8dy/KODA/issues"
+  }
 }
