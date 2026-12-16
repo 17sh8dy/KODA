@@ -97,8 +97,19 @@ export function createLinker(vocabulary: Vocabulary, options: { readonly thresho
       if (score >= 0.45) scored.push({ qualifiedName: s.qualified, kind: s.kind, score: Math.round(score * 1000) / 1000 });
     }
     scored.sort((a, b) => b.score - a.score || (a.qualifiedName < b.qualifiedName ? -1 : 1));
+    // A name typed exactly, case included, beats names that only match when case is ignored
+    // (`Player` the type, not `player` the variable). Several exact matches stay ambiguous.
+    const typed = words.length === 1 ? words[0]!.text : undefined;
+    const exact = scored.filter(
+      (c) =>
+        (c.qualifiedName === typed || c.qualifiedName.slice(c.qualifiedName.lastIndexOf(".") + 1) === typed) &&
+        (kindHints.length === 0 || kindHints.includes(c.kind)),
+    );
+    if (exact.length === 1) scored.sort((a, b) => Number(b === exact[0]) - Number(a === exact[0]));
+
     const [top, second] = scored;
-    const resolved = top && top.score >= options.threshold && (!second || top.score - second.score >= options.margin) ? top.qualifiedName : undefined;
+    const clear = exact.length === 1 || !second || (top !== undefined && top.score - second.score >= options.margin);
+    const resolved = top && top.score >= options.threshold && clear ? top.qualifiedName : undefined;
     return { candidates: scored.slice(0, 5), ...(resolved ? { resolved } : {}) };
   }
 

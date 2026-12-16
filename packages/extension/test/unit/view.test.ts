@@ -48,3 +48,19 @@ describe("toResultViews", () => {
     expect(JSON.parse(JSON.stringify(views))).toEqual(views);
   });
 });
+
+describe("clarification choices", () => {
+  it("never offers a click that would repeat the same question", () => {
+    const vocabulary = {
+      id: "v",
+      symbols: [
+        { name: "update", kind: "function" as const },
+        { name: "update", kind: "method" as const, container: "Enemy" },
+      ],
+    };
+    const view = toView(createInterpreter({ config: APPROACHES.shipped, vocabulary }).interpret("explain update"));
+    expect(view.retries).toContain("explain Enemy.update");
+    expect(view.retries).not.toContain("explain update");
+    expect(view.note).toMatch(/using "this"/);
+  });
+});

@@ -106,3 +106,37 @@ describe("interpreter (approach E: linking, editor context, clarification)", () 
     }
   });
 });
+
+describe("exact, case-sensitive names", () => {
+  const vocabulary: Vocabulary = {
+    id: "case",
+    symbols: [
+      { name: "Player", kind: "interface" },
+      { name: "player", kind: "variable" },
+      { name: "createPlayer", kind: "function" },
+      { name: "Score", kind: "class" },
+      { name: "score", kind: "field", container: "Game" },
+      { name: "score", kind: "field", container: "Match" },
+    ],
+  };
+  const cased = createLinker(vocabulary, { threshold: 0.6, margin: 0.15 });
+  const interpreter = createInterpreter({ config: APPROACHES.shipped, vocabulary });
+
+  it.each(["Player", "player", "createPlayer", "Score", "Game.score"])("resolves %j to itself", (text) => {
+    expect(cased.link(words(`find ${text}`).slice(1), []).resolved).toBe(text);
+  });
+
+  it("answers 'where is Player defined' without asking", () => {
+    const r = interpreter.interpret("where is Player defined");
+    expect(r.decision.disposition).toBe("execute");
+    expect(r.steps[0]?.slots.target).toMatchObject({ resolved: "Player" });
+  });
+
+  it("stays ambiguous when several names match exactly", () => {
+    expect(cased.link(words("score"), []).resolved).toBeUndefined();
+  });
+
+  it("stays ambiguous when no name matches the typed case", () => {
+    expect(cased.link(words("PLAYER"), []).resolved).toBeUndefined();
+  });
+});

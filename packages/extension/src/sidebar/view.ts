@@ -70,9 +70,17 @@ export function toView(r: Interpretation, projectLoaded = false): Interpretation
     ...(r.clarification ? { question: r.clarification.question } : {}),
     choices: r.clarification?.choices ?? [],
     retries: (r.clarification?.choices ?? []).map((choice) => retryWith(r, choice)),
-    note,
+    note: r.clarification && isDeadEnd(r) ? "If clicking a choice isn't offered, click that symbol in your code and ask again using \"this\"." : note,
   };
 }
+
+/** True when a choice cannot be picked by rewording the request. */
+function isDeadEnd(r: Interpretation): boolean {
+  return (r.clarification?.choices ?? []).some((c) => isSymbolChoice(r, c) && retryWith(r, c) === "");
+}
+
+const isSymbolChoice = (r: Interpretation, choice: string) =>
+  r.steps.some((s) => Object.values(s.slots).some((slot) => slot.kind === "symbol" && slot.candidates.some((c) => c.qualifiedName === choice)));
 
 /** The original request with the ambiguous words replaced by the chosen symbol. */
 function retryWith(r: Interpretation, choice: string): string {
@@ -80,7 +88,10 @@ function retryWith(r: Interpretation, choice: string): string {
     for (const slot of Object.values(step.slots)) {
       if (slot.kind !== "symbol" || slot.resolved || !slot.candidates.some((c) => c.qualifiedName === choice)) continue;
       const at = r.text.toLowerCase().indexOf(slot.text.toLowerCase());
-      if (at >= 0) return r.text.slice(0, at) + choice + r.text.slice(at + slot.text.length);
+      if (at < 0) continue;
+      const retry = r.text.slice(0, at) + choice + r.text.slice(at + slot.text.length);
+      // Sending the same words again would only repeat the question.
+      if (retry !== r.text) return retry;
     }
   }
   return "";
