@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - A name typed with its exact capitalization now wins: `Player` no longer asks whether you meant `player`.
 - Clarification choices no longer repeat the same question when clicked.
