@@ -26,6 +26,9 @@ export const INTENT_LABELS = [
 
 export const RESERVED_LABELS = ["delete_symbol"] as const;
 
+/** Operations added after the labels were frozen (ADR 0013). No dataset uses them. */
+export const LATER_OPERATIONS: readonly string[] = ["create_interface", "create_enum"];
+
 export type IntentLabel = (typeof INTENT_LABELS)[number];
 
 export function isIntentLabel(value: string): value is IntentLabel {

@@ -15,6 +15,12 @@ Open a folder containing TypeScript or JavaScript files, select the **KODA** ico
 | `explain this` | Describes the symbol at your cursor |
 | `explain this error` | Explains the compiler error on the current line |
 | `rename speed to moveSpeed` | Previews changes across files before applying |
+| `create a class Boss that extends Enemy` | Writes the outline, with the required members and imports |
+| `create a class Inventory with a field size: number and a method clear()` | Makes all of it as one change |
+| `create an enum Color with Red, Green and Blue` | Writes the enum; interfaces work too |
+| `write tests for clamp` | Outlines a test file with the cases to cover |
+| `add a method reload(amount: number) to Player` | Adds the method to the class, in your project's style |
+| `add a field armor: number = 10 to Player` | Adds the field next to the others |
 | `delete formatTime` | Offers deletion only when nothing uses it and no errors would result |
 
 ## Safety
@@ -34,8 +40,8 @@ KODA is designed around controlled, reviewable changes.
 - If the project has a `tsconfig.json`, JavaScript files are included only when it sets `allowJs` or `checkJs`.
 - Minified files, and JavaScript files over 1 MB, are skipped.
 - Supports the first workspace folder only.
-- Code modifications are limited to rename and delete operations.
-- KODA does not generate or write new code.
+- KODA can create classes, interfaces, enums, functions, methods, fields and test outlines, and rename and delete symbols. Other changes are not supported yet.
+- New methods and functions are outlines. Their bodies throw an error until you write the logic; KODA does not invent it. Test outlines are to-do lists for the same reason.
 - Plain-language requests can be misinterpreted. Always review a preview's target and changes before applying.
 
 ## Privacy

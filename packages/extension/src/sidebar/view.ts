@@ -102,7 +102,7 @@ export interface ProposalView {
   readonly ok: boolean;
   readonly title: string;
   readonly lines: readonly string[];
-  readonly files: readonly { readonly path: string; readonly edits: number }[];
+  readonly files: readonly { readonly path: string; readonly edits: number; readonly created?: boolean }[];
   /** The user must open the file list before Apply is enabled. */
   readonly expandFirst: boolean;
   readonly locations: readonly LocationView[];
@@ -128,8 +128,8 @@ export function toProposalView(id: string, p: Proposal): ProposalView {
     id,
     ok: true,
     title: p.title,
-    lines: [check, ...(v?.introduced.slice(0, 10).map((d) => `${d.location.file}:${d.location.line} ${d.message}`) ?? []), ...p.warnings.map((w) => `⚠ ${w}`)],
-    files: p.changeset.operations.map((op) => ({ path: op.kind === "move" ? op.from : op.path, edits: op.kind === "edit" ? op.edits.length : 1 })),
+    lines: [...(p.steps ?? []), check, ...(v?.introduced.slice(0, 10).map((d) => `${d.location.file}:${d.location.line} ${d.message}`) ?? []), ...p.warnings.map((w) => `⚠ ${w}`)],
+    files: p.changeset.operations.map((op) => ({ path: op.kind === "move" ? op.from : op.path, edits: op.kind === "edit" ? op.edits.length : 1, ...(op.kind === "create" ? { created: true } : {}) })),
     expandFirst: p.summary.requiresExpansion,
     locations: [],
   };

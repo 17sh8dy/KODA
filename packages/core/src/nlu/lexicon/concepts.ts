@@ -76,6 +76,8 @@ export const CONCEPTS: readonly ConceptDefinition[] = [
   { id: "FUNCTION", parent: "CODE_UNIT", words: ["function", "func", "fn", "helper", "utility", "routine", "procedure", "lambda"] },
   { id: "METHOD", parent: "CODE_UNIT", words: ["method"] },
   { id: "CLASS", parent: "CODE_UNIT", words: ["class", "struct"], phrases: ["object type"] },
+  { id: "INTERFACE", parent: "CODE_UNIT", words: ["interface"] },
+  { id: "ENUM", parent: "CODE_UNIT", words: ["enum", "enumeration"] },
   { id: "FIELD", parent: "CODE_UNIT", words: ["field", "property", "attribute", "member", "variable", "prop", "var"] },
   { id: "FILE", parent: "CODE_UNIT", words: ["file", "module"] },
   { id: "CODE", parent: "CODE_UNIT", words: ["code", "logic", "line", "loop", "snippet", "implementation", "build", "compiler", "typescript"] },

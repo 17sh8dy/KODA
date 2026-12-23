@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- KODA can write code: create classes, interfaces, enums and functions, and add methods and fields, always with a preview first.
+- Several creations fit in one request, with one preview and one undo: `create a class Inventory with a field size: number and a method clear()`.
+- `write tests for <name>` outlines tests in your framework (Vitest, Jest, Mocha or node:test), with cases read from the code.
+- Types and values can be typed out, as in `add a method reload(amount: number): boolean to Player`.
+- A class that extends or implements something gets the required members and imports.
+- New code follows the project's indentation, quotes, semicolons, file names and module style. In JavaScript, types become documentation comments.
+- Creating a file can be undone. Undo refuses if the file was edited since.
+- Bodies are placeholders that throw an error until you write them.
+
 ## 0.2.1
 
 - Redesigned sidebar: one clear answer per request, results grouped by file, and a simpler change card.

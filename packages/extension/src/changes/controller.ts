@@ -98,7 +98,7 @@ export class ChangeController {
     if (this.#busy) return this.report({ id: entry.id, state: "applied", message: "Another change is being applied." });
     this.#busy = true;
     try {
-      const result = await write(folder, entry.inverse);
+      const result = await write(folder, entry.inverse, true);
       if (!result.ok) {
         const message = `Can't undo "${entry.title}". ${result.message}`;
         void vscode.window.showWarningMessage(`KODA: ${message}`);

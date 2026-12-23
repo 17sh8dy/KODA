@@ -23,7 +23,7 @@ import {
 } from "./lexicon/function-words.js";
 import type { Token } from "./text.js";
 
-const KIND_CONCEPTS = new Set(["CODE_UNIT", "FUNCTION", "METHOD", "CLASS", "FIELD", "FILE", "CODE"]);
+const KIND_CONCEPTS = new Set(["CODE_UNIT", "FUNCTION", "METHOD", "CLASS", "INTERFACE", "ENUM", "FIELD", "FILE", "CODE"]);
 /** Concepts that describe the request itself (as opposed to the things it is about). */
 const isRequestConcept = (c: string) => !KIND_CONCEPTS.has(c) && c !== "FEATURE" && c !== "QUESTION";
 

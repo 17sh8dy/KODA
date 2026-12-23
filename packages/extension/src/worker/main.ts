@@ -4,7 +4,7 @@
  */
 import { posix } from "node:path";
 import { parentPort } from "node:worker_threads";
-import { createCatalogRegistry, createInterpreter, DEFAULT_PIPELINE, executeReadOnly, proposeChange, type Interpreter } from "@koda/core";
+import { createCatalogRegistry, createInterpreter, DEFAULT_PIPELINE, executeReadOnly, prepareRequests, proposeChange, proposeSequence, type Interpretation, type Interpreter } from "@koda/core";
 import { createTsProject, type TsProject } from "@koda/lang-ts";
 import { toResultViews, toView } from "../sidebar/view.js";
 import type { InitResult, InterpretResult, WorkerMessage, WorkerRequest } from "./protocol.js";
@@ -28,6 +28,19 @@ function refreshInterpreter(): void {
   if (key === vocabularyKey) return;
   vocabularyKey = key;
   interpreter = createInterpreter({ config: DEFAULT_PIPELINE, vocabulary });
+}
+
+/** One interpretation to show for a request that was read as several. */
+function merge(text: string, parts: readonly Interpretation[]): Interpretation {
+  const [first] = parts;
+  return {
+    ...first!,
+    text,
+    steps: parts.flatMap((p) => p.steps).map((s, i) => ({ ...s, id: `s${i + 1}` })),
+    corrections: parts.flatMap((p) => p.corrections),
+    confidence: Math.min(...parts.map((p) => p.confidence)),
+    margin: Math.min(...parts.map((p) => p.margin)),
+  };
 }
 
 function handle(request: WorkerRequest): unknown {
@@ -57,9 +70,29 @@ function handle(request: WorkerRequest): unknown {
       const file = cursor && project && toPosix(cursor.file).startsWith(project.root + "/") ? posix.relative(project.root, toPosix(cursor.file)) : undefined;
       const atCursor = file && project ? project.symbolAt(file, cursor!.line, cursor!.column) : undefined;
       const selection = atCursor ?? cursor?.selectedText;
-      const interpretation = interpreter.interpret(request.text, { ...(selection ? { selection } : {}), ...(file ? { file } : {}) });
+      // Exact code in a creation request is read first; the interpreter gets the plain sentence.
+      const requests = prepareRequests(request.text);
+      const editor = { ...(selection ? { selection } : {}), ...(file ? { file } : {}) };
+      if (project && requests.length > 1) {
+        const answer = proposeSequence(
+          requests,
+          (text, vocabulary) => createInterpreter({ config: DEFAULT_PIPELINE, vocabulary }).interpret(text, editor),
+          project,
+          isWrite,
+          file ? { currentFile: file } : {},
+        );
+        const result: InterpretResult = {
+          view: toView(merge(request.text, answer.interpretations), true),
+          results: [],
+          ...(answer.proposal ? { proposal: answer.proposal } : {}),
+        };
+        return result;
+      }
+      const prepared = requests[0]!;
+      const read = interpreter.interpret(prepared.text, editor);
+      const interpretation = { ...read, text: request.text };
       const results = project ? executeReadOnly(interpretation, project, file ? { file, line: cursor!.line, column: cursor!.column } : {}) : [];
-      const proposal = project ? proposeChange(interpretation, project, isWrite) : undefined;
+      const proposal = project ? proposeChange(interpretation, project, isWrite, { details: prepared.details, ...(file ? { currentFile: file } : {}) }) : undefined;
       const result: InterpretResult = {
         view: toView(interpretation, project !== undefined),
         results: toResultViews(results),

@@ -7,8 +7,8 @@ It is a VS Code extension backed by an editor-independent core. KODA must unders
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 3 — safe modification, plus JavaScript (0.2.0).** KODA answers read-only requests (find usages, go
-> to definition, explain code, explain errors) and renames or deletes symbols after you approve a
+> Status: **Phase 4 — generation, first slice (0.3.0).** KODA answers read-only requests (find usages, go
+> to definition, explain code, explain errors), and creates, renames or deletes symbols after you approve a
 > preview, in TypeScript and JavaScript projects ([ADR 0012](docs/adr/0012-javascript-projects.md)). Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
 > Phase 3 has no benchmark report yet. To try it: `npm run package`, then
 > `code --install-extension packages/extension/koda.vsix`.

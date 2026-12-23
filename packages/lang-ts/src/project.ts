@@ -21,6 +21,7 @@ import {
   type Vocabulary,
 } from "@koda/core";
 import ts from "typescript";
+import { createGenerator, difference } from "./create.js";
 import { assignedFunction, exportedNames, exportTarget, isRequireCall, linkedIdentifier, prototypeMember, statementOf } from "./commonjs.js";
 
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -46,7 +47,7 @@ const DEFAULT_OPTIONS: ts.CompilerOptions = {
   skipLibCheck: true,
 };
 
-interface Declared {
+export interface Declared {
   readonly qualified: string;
   readonly name: string;
   readonly kind: SymbolKind;
@@ -850,6 +851,15 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     }
   }
 
+  /** Missing test-runner types, and "implicitly has an 'any' type" in JavaScript that never asked for type checking. */
+  function isUntypedNoise(d: DiagnosticInfo): boolean {
+    // "Do you need to install type definitions": `describe` or `node:test` work without them.
+    if ([2580, 2582, 2591, 2593].includes(d.code)) return true;
+    if (d.code < 7000 || d.code > 7999 || !JS.test(d.location.file)) return false;
+    const sf = program().getSourceFile(posix.join(root, d.location.file));
+    return !sf || !isTypeChecked(sf);
+  }
+
   /** All current errors, kept until a file changes: every verification compares against them. */
   let errorsNow: DiagnosticInfo[] | undefined;
 
@@ -873,10 +883,43 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
       if (count > 0) {
         remaining.set(k, count - 1);
         unchanged++;
-      } else introduced.push(d);
+      } else if (!isUntypedNoise(d)) introduced.push(d);
     }
     return { introduced, fixed: before.length - unchanged, unchanged };
   }
+
+  function combine(first: Changeset, second: Changeset, description: string): Changeset {
+    const original = new Map<string, string>();
+    for (const op of [...first.operations, ...second.operations]) {
+      const path = op.kind === "move" ? op.from : op.path;
+      const text = read(posix.join(root, path));
+      if (text !== undefined) original.set(path, text);
+    }
+    const middle = applyChangeset(first, original);
+    if (!middle.ok) throw new Error(middle.error.message);
+    const end = applyChangeset(second, middle.files);
+    if (!end.ok) throw new Error(end.error.message);
+    const paths = [...new Set([...middle.changes, ...end.changes].map((c) => c.path))];
+    return { description, operations: paths.map((path) => difference(path, original.get(path), end.files.get(path)!)) };
+  }
+
+  const create = createGenerator({
+    root,
+    program,
+    service,
+    projectFiles,
+    relative,
+    read,
+    conventions,
+    changeable,
+    declared: () => idx().byName,
+    withChangeset,
+    allFiles: () => {
+      const all: string[] = [];
+      scan(root, all);
+      return all;
+    },
+  });
 
   /** Whether the config includes a file that appeared after start. Read once per batch of updates. */
   let configured: Set<string> | undefined;
@@ -909,6 +952,9 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     diagnostics: (file) => diagnostics(file),
     symbolAt,
     conventions,
+    create,
+    within: withChangeset,
+    combine,
     rename,
     remove,
     verify,

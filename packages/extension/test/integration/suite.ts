@@ -1,8 +1,12 @@
 // Runs inside the VS Code extension host (loaded by @vscode/test-electron), with the game fixture
 // project open as the workspace.
 import * as assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { editFile } from "@koda/core";
 import * as vscode from "vscode";
+import { write } from "../../src/changes/apply.js";
 import type { KodaApi } from "../../src/extension.js";
 import type { PerfSnapshot } from "../../src/perf.js";
 
@@ -49,10 +53,52 @@ export async function run(): Promise<void> {
   const rename = await api.ask("rename speed to moveSpeed");
   assert.ok(rename.type === "interpretation" && rename.view.disposition === "preview" && rename.results.length === 0, "writes must not execute");
 
+  const created = await api.ask("create a class called Shield in src/items");
+  assert.ok(created.type === "interpretation" && created.proposal?.ok, "creating a class must be proposed");
+  assert.deepEqual(created.proposal.files, [{ path: "src/items/Shield.ts", edits: 1, created: true }]);
+  const several = await api.ask("create a class Crate in src/items with a field size: number and a method open()");
+  assert.ok(several.type === "interpretation" && several.proposal?.ok, "several creations must make one proposal");
+  assert.equal(several.proposal.title, "3 changes in 1 file");
+  await checkWriting();
+
   const out = process.env.KODA_PERF_OUT;
   if (out) {
     const runtime = { node: process.versions.node, electron: process.versions.electron ?? null, vscode: vscode.version };
     writeFileSync(out, JSON.stringify({ perf: snapshot, runtime }, null, 2));
+  }
+}
+
+/** Applies and undoes real changes in a throwaway folder: an edited and a created JavaScript file. */
+async function checkWriting(): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), "koda-write-"));
+  try {
+    const folder = vscode.Uri.file(dir);
+    const [edited, added] = [join(dir, "a.js"), join(dir, "new", "b.js")];
+    const base = "exports.a = 1;\r\n";
+    writeFileSync(edited, base);
+    const change = {
+      description: "test",
+      operations: [editFile("a.js", base, [{ start: 8, end: 9, newText: "z" }]), { kind: "create" as const, path: "new/b.js", content: "exports.b = 2;\n" }],
+    };
+    const applied = await write(folder, change);
+    assert.ok(applied.ok, applied.ok ? "" : applied.message);
+    assert.equal(readFileSync(edited, "utf8"), "exports.z = 1;\r\n");
+    assert.equal(readFileSync(added, "utf8"), "exports.b = 2;\n");
+
+    assert.equal((await write(folder, { ...change, operations: [change.operations[1]!] })).ok, false, "an existing file must not be overwritten");
+    assert.equal((await write(folder, applied.value.inverse)).ok, false, "only undo may delete a file");
+    const undone = await write(folder, applied.value.inverse, true);
+    assert.ok(undone.ok, undone.ok ? "" : undone.message);
+    assert.equal(readFileSync(edited, "utf8"), base);
+    assert.equal(existsSync(added), false, "undo must remove the created file");
+
+    const again = await write(folder, { ...change, operations: [change.operations[1]!] });
+    assert.ok(again.ok);
+    writeFileSync(added, "exports.mine = 3;\n");
+    assert.equal((await write(folder, again.value.inverse, true)).ok, false, "undo must not delete a file that was edited since");
+    assert.equal(existsSync(added), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 

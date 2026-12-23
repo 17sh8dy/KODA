@@ -43,6 +43,18 @@ export const SIGNATURES: readonly OperationSignature[] = [
     ],
   },
   {
+    operation: "create_interface",
+    phrase: "create an interface",
+    objectKind: "INTERFACE",
+    patterns: [{ all: ["CREATE", "INTERFACE"], none: ["TEST", "METHOD", "FIELD", "CLASS", "IMPLEMENT"], weight: 1 }],
+  },
+  {
+    operation: "create_enum",
+    phrase: "create an enum",
+    objectKind: "ENUM",
+    patterns: [{ all: ["CREATE", "ENUM"], none: ["TEST", "METHOD", "FIELD", "CLASS", "IMPLEMENT"], weight: 1 }],
+  },
+  {
     operation: "add_method",
     phrase: "add a method",
     objectKind: "METHOD",

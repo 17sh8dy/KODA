@@ -22,6 +22,18 @@ export const CATALOG: readonly OperationDescriptor[] = [
     outputs: { class: "symbol" },
   },
   {
+    id: "create_interface",
+    effect: "write",
+    inputs: { name: { type: "name", optional: true }, purpose: { type: "text", optional: true } },
+    outputs: { interface: "symbol" },
+  },
+  {
+    id: "create_enum",
+    effect: "write",
+    inputs: { name: { type: "name", optional: true }, purpose: { type: "text", optional: true } },
+    outputs: { enum: "symbol" },
+  },
+  {
     id: "add_method",
     effect: "write",
     inputs: {

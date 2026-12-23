@@ -199,7 +199,7 @@
     details.appendChild(el("summary", "", count(files.length, "file") + (p.expandFirst ? " · open this list to enable Apply" : " · click one to see the diff")));
     for (const file of files) {
       const row = button("row", undefined, () => vscode.postMessage({ type: "diff", id: p.id, file: file.path }));
-      row.append(el("span", "path", String(file.path)), el("span", "count", count(Number(file.edits) || 0, "change")));
+      row.append(el("span", "path", String(file.path)), el("span", "count", file.created ? "new file" : count(Number(file.edits) || 0, "change")));
       details.appendChild(row);
     }
 
@@ -297,7 +297,7 @@
 
   welcome = el("div", "welcome");
   welcome.append(icon("logo"), el("div", "title", "Ask about your code"), el("p", "", "Changes are always previewed first. Nothing is written until you press Apply."));
-  for (const example of ["explain this", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>"]) {
+  for (const example of ["explain this", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "write tests for <name>"]) {
     welcome.appendChild(button("row", example, () => fill(example)));
   }
   log.appendChild(welcome);
