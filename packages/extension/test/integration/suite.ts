@@ -59,6 +59,17 @@ export async function run(): Promise<void> {
   const several = await api.ask("create a class Crate in src/items with a field size: number and a method open()");
   assert.ok(several.type === "interpretation" && several.proposal?.ok, "several creations must make one proposal");
   assert.equal(several.proposal.title, "3 changes in 1 file");
+  const nothing = await api.ask("fix all errors in the project");
+  assert.ok(nothing.type === "interpretation" && nothing.proposal?.ok === false, "a project without errors has nothing to fix");
+  assert.equal(nothing.proposal.title, "Nothing to fix");
+  // A preview or output in front must not make KODA forget the file being worked in.
+  const [source] = await vscode.workspace.findFiles("**/*.ts", undefined, 1);
+  await vscode.window.showTextDocument(source!);
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ content: "not a file" }));
+  const here = await api.ask("fix this error");
+  assert.ok(here.type === "interpretation" && here.proposal?.ok === false);
+  assert.equal(here.proposal.title, "Nothing to fix", "the last file must be used");
+  await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
   await checkWriting();
 
   const out = process.env.KODA_PERF_OUT;

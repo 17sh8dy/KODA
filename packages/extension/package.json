@@ -1,8 +1,8 @@
 {
   "name": "koda-nova",
   "displayName": "KODA by Nova",
-  "description": "Create, rename, delete, navigate and explain TypeScript and JavaScript code with plain-language requests. No AI model, and nothing leaves your machine.",
-  "version": "0.3.0",
+  "description": "Create, fix, rename, delete, navigate and explain TypeScript and JavaScript code with plain-language requests. No AI model, and nothing leaves your machine.",
+  "version": "0.4.0",
   "publisher": "NovaDevTools",
   "private": true,
   "license": "Apache-2.0",

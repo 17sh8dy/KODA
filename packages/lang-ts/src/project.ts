@@ -22,6 +22,7 @@ import {
 } from "@koda/core";
 import ts from "typescript";
 import { createGenerator, difference } from "./create.js";
+import { createFixer } from "./fix.js";
 import { assignedFunction, exportedNames, exportTarget, isRequireCall, linkedIdentifier, prototypeMember, statementOf } from "./commonjs.js";
 
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -921,6 +922,20 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     },
   });
 
+  const fix = createFixer({
+    root,
+    program,
+    service,
+    projectFiles,
+    relative,
+    read,
+    conventions,
+    declared: () => idx().byName,
+    withChangeset,
+    shown: (sf, code) => isTypeChecked(sf) || PLAIN_JS_ERRORS.has(code),
+    location,
+  });
+
   /** Whether the config includes a file that appeared after start. Read once per batch of updates. */
   let configured: Set<string> | undefined;
   function belongs(file: string): boolean {
@@ -955,6 +970,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     create,
     within: withChangeset,
     combine,
+    fix,
     rename,
     remove,
     verify,

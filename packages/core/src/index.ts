@@ -72,7 +72,17 @@ export { validateChangeset } from "./changeset/validate.js";
 export type { ChangesetError, ChangesetErrorCode, ChangesetSummary, ChangesetValidation } from "./changeset/validate.js";
 export { applyChangeset, invertChangeset, editFile } from "./changeset/apply.js";
 export type { ApplyError, ApplyErrorCode, ApplyResult, InvertResult } from "./changeset/apply.js";
+export { fixRequestText, readFix, type FixScope } from "./generate/fix.js";
 export { prepareRequest, prepareRequests } from "./generate/request.js";
 export type { CreationDetails, PreparedRequest } from "./generate/request.js";
 export { proposeChange, proposeSequence } from "./project/propose.js";
-export type { CreateRequest, ModifiableProject, ProducerResult, Proposal, Verification } from "./project/propose.js";
+export type {
+  CreateRequest,
+  FixRequest,
+  FixResult,
+  ModifiableProject,
+  ProducerResult,
+  Proposal,
+  ProposalOption,
+  Verification,
+} from "./project/propose.js";

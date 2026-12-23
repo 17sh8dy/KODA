@@ -5,7 +5,9 @@
 import { validateChangeset, type ChangesetSummary } from "../changeset/validate.js";
 import type { Changeset } from "../changeset/types.js";
 import type { CreationDetails, PreparedRequest } from "../generate/request.js";
-import type { Interpretation, Vocabulary } from "../nlu/types.js";
+import { fixRequestText, type FixScope } from "../generate/fix.js";
+import type { Interpretation, SlotValue, Vocabulary } from "../nlu/types.js";
+import { ERROR_CATALOG } from "./errors.js";
 import type { DiagnosticInfo, Location, ProjectModel } from "./types.js";
 
 /** Before/after compiler errors for a proposed change. */
@@ -32,6 +34,27 @@ export interface CreateRequest extends CreationDetails {
   readonly currentFile?: string;
 }
 
+/** Which errors to fix. Positions are 1-based and project-relative. */
+export interface FixRequest extends FixScope {
+  readonly symbol?: string;
+}
+
+export type FixResult =
+  | {
+      readonly ok: true;
+      readonly changeset: Changeset;
+      /** Every error that is fixed, and how. */
+      readonly fixed: readonly { readonly error: DiagnosticInfo; readonly how: string }[];
+      /** Errors in the same scope that need a person. */
+      readonly left: readonly Location[];
+      readonly warnings: readonly string[];
+    }
+  /** Several fixes are possible and none is clearly right. */
+  | { readonly ok: false; readonly error: DiagnosticInfo; readonly options: readonly string[] }
+  /** The error has no fix KODA can vouch for. */
+  | { readonly ok: false; readonly error: DiagnosticInfo }
+  | { readonly ok: false; readonly reason: string; readonly places?: readonly Location[] };
+
 export interface ModifiableProject extends ProjectModel {
   /** Produces new code in the project's own style. Bodies are placeholders (ADR 0013). */
   create(request: CreateRequest): ProducerResult;
@@ -39,6 +62,8 @@ export interface ModifiableProject extends ProjectModel {
   within<T>(changeset: Changeset, work: () => T): T;
   /** One changeset with the effect of `first` followed by `second` (which was made after `first`). */
   combine(first: Changeset, second: Changeset, description: string): Changeset;
+  /** Fixes compiler errors. Every fix has been tried in memory: its error is gone afterwards. */
+  fix(request: FixRequest): FixResult;
   rename(qualifiedName: string, newName: string): ProducerResult;
   remove(qualifiedName: string): ProducerResult;
   /** Checks a changeset on an in-memory copy of the project. `renamed` lets old messages match. */
@@ -58,7 +83,13 @@ export type Proposal =
       readonly verification?: Verification;
       readonly warnings: readonly string[];
     }
-  | { readonly ok: false; readonly title: string; readonly reason: string; readonly blockers: readonly Location[] };
+  | { readonly ok: false; readonly title: string; readonly reason: string; readonly blockers: readonly Location[]; readonly options?: readonly ProposalOption[] };
+
+/** A way to go on: `request` is what the user would type. */
+export interface ProposalOption {
+  readonly label: string;
+  readonly request: string;
+}
 
 const no = (title: string, reason: string, blockers: readonly Location[] = []): Proposal => ({ ok: false, title, reason, blockers });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -66,6 +97,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 interface ProposalContext {
   readonly details?: CreationDetails;
   readonly currentFile?: string;
+  /** Which errors to fix, when the request says so by place. */
+  readonly fix?: FixScope;
+  /** 1-based cursor position in `currentFile`. */
+  readonly cursor?: { readonly line: number; readonly column: number };
+  /** The open file, when it is not in the project folder. */
+  readonly outside?: { readonly file: string; readonly folder: string };
   /** False when the caller checks the result itself. */
   readonly verify?: boolean;
 }
@@ -106,8 +143,9 @@ export function proposeChange(
   if (!step) return undefined;
   if (writes.length > 1) return no("One change at a time", "This asks for more than one change. Ask for them one by one so each can be reviewed.");
   const creates = CREATES[step.operation];
-  if (!creates && step.operation !== "rename_symbol" && step.operation !== "delete_symbol") {
-    return no("Not available yet", `KODA can create, rename and delete symbols. It cannot "${step.operation.replace(/_/g, " ")}" yet.`);
+  const fixes = step.operation === "fix_error";
+  if (!creates && !fixes && step.operation !== "rename_symbol" && step.operation !== "delete_symbol") {
+    return no("Not available yet", `KODA can create, rename and delete symbols, and fix compiler errors. It cannot "${step.operation.replace(/_/g, " ")}" yet.`);
   }
 
   // The target may come from an earlier step ("find X and rename it").
@@ -117,6 +155,7 @@ export function proposeChange(
     slot = interpretation.steps.find((s) => s.id === from)?.slots.target;
   }
   const target = slot?.kind === "symbol" || slot?.kind === "editor" ? slot.resolved : undefined;
+  if (fixes) return proposeFix(slot, project, target, context);
   const needsTarget = !creates || creates === "method" || creates === "field" || creates === "tests";
   if (needsTarget && (!target || !project.definition(target))) return no("Not found", `I couldn't find ${target ? `\`${target}\`` : "that symbol"} in this project.`);
 
@@ -159,6 +198,57 @@ export function proposeChange(
     ...(verification ? { verification } : {}),
     warnings: produced.warnings,
   };
+}
+
+const MAX_LISTED = 10;
+
+function proposeFix(slot: SlotValue | undefined, project: ModifiableProject, target: string | undefined, context: ProposalContext): Proposal {
+  const { currentFile: file, cursor } = context;
+  const named = slot?.kind === "editor" && slot.ref === "file" ? { where: "file" as const } : target && project.definition(target) ? { where: "symbol" as const, symbol: target } : undefined;
+  const scope: FixRequest | undefined = context.fix ?? named;
+  // Without a place, fixing "the" error would mean picking one.
+  if (!scope) return no("Which error?", 'Click the error and ask "fix this error", or ask "fix all errors in this file".');
+  if (!file && (scope.where === "here" || scope.where === "file")) {
+    const { outside } = context;
+    const reason = outside
+      ? `The open file, ${outside.file}, is not in the folder KODA works on: ${outside.folder}. Open a file from that folder, or open the file's own folder in VS Code.`
+      : "No code file is open. Open the file with the error, click the error and ask again.";
+    return { ...no("Which file?", reason), options: [{ label: "Fix all errors in the project", request: "fix all errors in the project" }] } as Proposal;
+  }
+  const result = project.fix({ ...(file ? { file } : {}), ...(file && cursor ? cursor : {}), ...scope });
+
+  if (result.ok) {
+    const validation = validateChangeset(result.changeset);
+    if (!validation.ok) return no("Can't fix this", validation.errors[0]?.message ?? "The change is not allowed.");
+    const verification = context.verify === false ? undefined : checked(project, result.changeset);
+    const place = (l: Location) => `${l.file}:${l.line}`;
+    const [first] = result.fixed;
+    const one = result.fixed.length === 1;
+    const steps = one
+      ? [`Compiler: ${first!.error.message.split("\n")[0]}`]
+      : result.fixed.slice(0, MAX_LISTED).map((f) => `${place(f.error.location)} — ${f.how}`);
+    const more = result.fixed.length - steps.length;
+    return {
+      ok: true,
+      changeset: result.changeset,
+      title: one ? `${first!.how} — ${place(first!.error.location)}` : `Fix ${plural(result.fixed.length, "problem")} in ${plural(validation.summary.files, "file")}`,
+      steps: !one && more > 0 ? [...steps, `and ${more} more`] : steps,
+      summary: validation.summary,
+      ...(verification ? { verification } : {}),
+      warnings: [
+        ...result.warnings,
+        ...(result.left.length > 0 ? [`${plural(result.left.length, "problem")} left that need${result.left.length === 1 ? "s" : ""} you: ${result.left.slice(0, 5).map(place).join(", ")}${result.left.length > 5 ? ", …" : ""}`] : []),
+      ],
+    };
+  }
+  if ("reason" in result) return no("Nothing to fix", result.reason, result.places ?? []);
+
+  const { error } = result;
+  if ("options" in result) {
+    return { ...no("Which fix do you want?", error.message, [error.location]), options: result.options.map((label) => ({ label, request: fixRequestText(error.location, label) })) } as Proposal;
+  }
+  const advice = ERROR_CATALOG[error.code]?.fix.replace(/`/g, "");
+  return no("No safe fix for this one", `${error.message}\n${advice ? `What usually helps: ${advice}` : "KODA only offers a fix it has checked, and found none here."}`, [error.location]);
 }
 
 function proposeCreation(
@@ -219,7 +309,7 @@ export function proposeSequence(
   interpret: (text: string, vocabulary: Vocabulary) => Interpretation,
   project: ModifiableProject,
   isWrite: (operation: string) => boolean,
-  context: { readonly currentFile?: string } = {},
+  context: Pick<ProposalContext, "currentFile" | "cursor" | "outside"> = {},
 ): { readonly interpretations: readonly Interpretation[]; readonly proposal?: Proposal } {
   const interpretations: Interpretation[] = [];
   const steps: string[] = [];
@@ -228,7 +318,7 @@ export function proposeSequence(
   for (const request of requests) {
     const run = () => {
       const interpretation = interpret(request.text, project.vocabulary());
-      return { interpretation, proposal: proposeChange(interpretation, project, isWrite, { ...context, details: request.details, verify: false }) };
+      return { interpretation, proposal: proposeChange(interpretation, project, isWrite, { ...context, details: request.details, ...(request.fix ? { fix: request.fix } : {}), verify: false }) };
     };
     const { interpretation, proposal } = all ? project.within(all, run) : run();
     // A question about one step is a question about the request: nothing is proposed.

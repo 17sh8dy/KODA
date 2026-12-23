@@ -72,6 +72,7 @@ function handle(request: WorkerRequest): unknown {
       const selection = atCursor ?? cursor?.selectedText;
       // Exact code in a creation request is read first; the interpreter gets the plain sentence.
       const requests = prepareRequests(request.text);
+      const at = file ? { currentFile: file, cursor: { line: cursor!.line, column: cursor!.column } } : cursor && project ? { outside: { file: toPosix(cursor.file), folder: project.root } } : {};
       const editor = { ...(selection ? { selection } : {}), ...(file ? { file } : {}) };
       if (project && requests.length > 1) {
         const answer = proposeSequence(
@@ -79,7 +80,7 @@ function handle(request: WorkerRequest): unknown {
           (text, vocabulary) => createInterpreter({ config: DEFAULT_PIPELINE, vocabulary }).interpret(text, editor),
           project,
           isWrite,
-          file ? { currentFile: file } : {},
+          at,
         );
         const result: InterpretResult = {
           view: toView(merge(request.text, answer.interpretations), true),
@@ -92,7 +93,7 @@ function handle(request: WorkerRequest): unknown {
       const read = interpreter.interpret(prepared.text, editor);
       const interpretation = { ...read, text: request.text };
       const results = project ? executeReadOnly(interpretation, project, file ? { file, line: cursor!.line, column: cursor!.column } : {}) : [];
-      const proposal = project ? proposeChange(interpretation, project, isWrite, { details: prepared.details, ...(file ? { currentFile: file } : {}) }) : undefined;
+      const proposal = project ? proposeChange(interpretation, project, isWrite, { details: prepared.details, ...(prepared.fix ? { fix: prepared.fix } : {}), ...at }) : undefined;
       const result: InterpretResult = {
         view: toView(interpretation, project !== undefined),
         results: toResultViews(results),

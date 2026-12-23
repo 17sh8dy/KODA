@@ -4,6 +4,8 @@
  * Purely textual: whether the details are valid code is decided by the language adapter.
  */
 
+import { readFix, type FixScope } from "./fix.js";
+
 export interface CreationDetails {
   readonly name?: string;
   /** Source text between the parentheses. */
@@ -26,6 +28,8 @@ export interface PreparedRequest {
   /** What the interpreter should read. Equal to the input unless it asks to create something. */
   readonly text: string;
   readonly details: CreationDetails;
+  /** Set when the request asks to fix compiler errors by place rather than by symbol. */
+  readonly fix?: FixScope;
 }
 
 const NOUN = "class|interface|enum|function|func|fn|method|field|property|member|attribute|variable";
@@ -233,6 +237,8 @@ function expandPlural(clause: string): string[] {
  * each complete on its own. Returns a single request when it is one, or when unsure.
  */
 export function prepareRequests(input: string): readonly PreparedRequest[] {
+  const fix = readFix(input);
+  if (fix) return [{ text: "fix the error", details: {}, fix }];
   const single = [prepareRequest(input)];
   const text = input.trim().replace(/[.!?]+$/, "");
   const verb = CREATES.exec(text);

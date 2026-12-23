@@ -40,6 +40,9 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   let ready = false;
   const workspaceFolder = () => vscode.workspace.workspaceFolders?.[0];
 
+  /** The last real file worked in: a diff, the output panel or an empty editor area may be in front now. */
+  let lastEditor = realEditor(vscode.window.activeTextEditor);
+
   /** Starts (or restarts) the analysis worker and indexes the first workspace folder. */
   async function startAnalysis() {
     client?.dispose();
@@ -72,7 +75,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   async function ask(text: string): Promise<HostMessage> {
     if (client?.dead) await restart();
     if (!client || !ready) return { type: "reply", text: "KODA is still starting up. Try again in a moment." };
-    const result = await client.interpret({ text, ...cursorInfo() });
+    const result = await client.interpret({ text, ...cursorInfo(lastEditor) });
     log.info(`Interpreted (${text.length} chars): ${result.view.disposition}`);
     const answer = { type: "interpretation" as const, view: result.view, results: result.results };
     if (!result.proposal) return answer;
@@ -167,6 +170,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
     config.onDidDelete(reindex),
     vscode.workspace.onDidChangeWorkspaceFolders(reindex),
     { dispose: () => client?.dispose() },
+    vscode.window.onDidChangeActiveTextEditor((editor) => (lastEditor = realEditor(editor) ?? lastEditor)),
     changes.register(),
     vscode.window.registerWebviewViewProvider(SidebarProvider.viewId, sidebar, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand("koda.undoLastChange", () => changes.undo().catch(failed)),
@@ -184,10 +188,12 @@ export function deactivate(): void {
   // Disposables registered in activate() cancel background work and stop the worker.
 }
 
-/** The active editor's file and cursor (1-based), plus the selected text if any. */
-function cursorInfo(): { cursor?: CursorInfo } {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document.uri.scheme !== "file") return {};
+const realEditor = (editor: vscode.TextEditor | undefined) => (editor?.document.uri.scheme === "file" ? editor : undefined);
+
+/** The file and cursor (1-based) being worked in, plus the selected text if any. */
+function cursorInfo(last: vscode.TextEditor | undefined): { cursor?: CursorInfo } {
+  const editor = realEditor(vscode.window.activeTextEditor) ?? (last?.document.isClosed ? undefined : last);
+  if (!editor) return {};
   const active = editor.selection.active;
   const selectedText = editor.selection.isEmpty ? undefined : editor.document.getText(editor.selection).trim().slice(0, 200);
   return {

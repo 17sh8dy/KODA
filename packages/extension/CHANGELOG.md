@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- KODA can fix compiler errors: click one and type `fix this error`. It covers missing imports, misspelled names, missing `await` and `async`, missing class members, `super()` calls and more.
+- `fix all errors in this file` (or `in the project`) fixes everything that has one clear fix as a single change, and lists what is left for you.
+- `add the missing imports` and `fix the typos` do only that.
+- Every fix is tried in memory first. It is only offered when its error is gone, and the preview shows any problem it brings to light.
+- When there are several ways to fix an error, KODA asks and you click one. When there is no safe fix, it says so and explains what usually helps.
+- In JavaScript, KODA adds `require` or `import`, whichever the file uses.
+
 ## 0.3.0
 
 - KODA can write code: create classes, interfaces, enums and functions, and add methods and fields, always with a preview first.

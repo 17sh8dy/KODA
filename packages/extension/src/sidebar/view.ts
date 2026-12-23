@@ -106,6 +106,8 @@ export interface ProposalView {
   /** The user must open the file list before Apply is enabled. */
   readonly expandFirst: boolean;
   readonly locations: readonly LocationView[];
+  /** Ways to go on, as requests to send when clicked. */
+  readonly options: readonly { readonly label: string; readonly request: string }[];
 }
 
 const toLocationView = (l: { file: string; line: number; column: number; preview?: string }): LocationView => ({
@@ -117,7 +119,7 @@ const toLocationView = (l: { file: string; line: number; column: number; preview
 });
 
 export function toProposalView(id: string, p: Proposal): ProposalView {
-  if (!p.ok) return { id, ok: false, title: p.title, lines: [p.reason], files: [], expandFirst: false, locations: p.blockers.slice(0, 50).map(toLocationView) };
+  if (!p.ok) return { id, ok: false, title: p.title, lines: p.reason.split("\n"), files: [], expandFirst: false, locations: p.blockers.slice(0, 50).map(toLocationView), options: p.options ?? [] };
   const v = p.verification;
   const check = !v
     ? "⚠ Not verified: the compiler check did not finish."
@@ -132,6 +134,7 @@ export function toProposalView(id: string, p: Proposal): ProposalView {
     files: p.changeset.operations.map((op) => ({ path: op.kind === "move" ? op.from : op.path, edits: op.kind === "edit" ? op.edits.length : 1, ...(op.kind === "create" ? { created: true } : {}) })),
     expandFirst: p.summary.requiresExpansion,
     locations: [],
+    options: [],
   };
 }
 

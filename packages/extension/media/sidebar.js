@@ -191,6 +191,12 @@
     node.appendChild(rich("div", "title", p.title));
     for (const line of strings(p.lines)) node.appendChild(checkLine(line));
     node.appendChild(places(p.locations));
+    const options = objects(p.options);
+    if (options.length > 0) {
+      const list = el("div", "choices");
+      for (const option of options) list.appendChild(button("choice", String(option.label), () => send(String(option.request))));
+      node.appendChild(list);
+    }
     if (!p.ok) return node;
 
     const files = objects(p.files);
@@ -297,7 +303,7 @@
 
   welcome = el("div", "welcome");
   welcome.append(icon("logo"), el("div", "title", "Ask about your code"), el("p", "", "Changes are always previewed first. Nothing is written until you press Apply."));
-  for (const example of ["explain this", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "write tests for <name>"]) {
+  for (const example of ["explain this", "fix this error", "fix all errors in this file", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "write tests for <name>"]) {
     welcome.appendChild(button("row", example, () => fill(example)));
   }
   log.appendChild(welcome);
