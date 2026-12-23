@@ -7,9 +7,9 @@ It is a VS Code extension backed by an editor-independent core. KODA must unders
 interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
 When it is not confident, it asks instead of guessing.
 
-> Status: **Phase 3 — safe modification (0.1.0).** KODA answers read-only requests (find usages, go
+> Status: **Phase 3 — safe modification, plus JavaScript (0.2.0).** KODA answers read-only requests (find usages, go
 > to definition, explain code, explain errors) and renames or deletes symbols after you approve a
-> preview. Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
+> preview, in TypeScript and JavaScript projects ([ADR 0012](docs/adr/0012-javascript-projects.md)). Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
 > Phase 3 has no benchmark report yet. To try it: `npm run package`, then
 > `code --install-extension packages/extension/koda.vsix`.
 
@@ -26,7 +26,7 @@ When it is not confident, it asks instead of guessing.
 | Path | Contents |
 |---|---|
 | `packages/core` | `@koda/core` — instruction understanding, plans, safety policy, project-model interfaces, read-only executor. No runtime dependencies, no Node or VS Code APIs. |
-| `packages/lang-ts` | `@koda/lang-ts` — TypeScript project model (symbols, references, facts, diagnostics, conventions) via the TypeScript Compiler API. |
+| `packages/lang-ts` | `@koda/lang-ts` — TypeScript and JavaScript project model (symbols, references, facts, diagnostics, conventions) via the TypeScript Compiler API. |
 | `packages/extension` | The VS Code extension (the only package that imports `vscode`). |
 | `bench/runner` | `@koda/bench` — benchmark CLI, dataset validation, run records, held-out guard. |
 | `bench/datasets` | Development datasets (`train`, `dev`). **Held-out data lives outside the repo.** |

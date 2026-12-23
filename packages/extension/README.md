@@ -1,12 +1,12 @@
 # KODA
 
-**Understand, navigate, and safely modify your TypeScript projects using plain language.**
+**Understand, navigate, and safely modify your TypeScript and JavaScript projects using plain language.**
 
-KODA is a local-first TypeScript development tool built by Nova. It lets you ask questions about your code in plain language and perform code operations without relying on an AI model.
+KODA is a local-first TypeScript and JavaScript development tool built by Nova. It lets you ask questions about your code in plain language and perform code operations without relying on an AI model.
 
 Powered by the TypeScript compiler, KODA analyzes your actual project structure, understands symbol relationships, and helps you navigate and modify your code. Everything runs locally on your machine. Your source code stays yours.
 
-Open a folder containing TypeScript files, select the **KODA** icon in the activity bar, and start asking.
+Open a folder containing TypeScript or JavaScript files, select the **KODA** icon in the activity bar, and start asking.
 
 | Ask | What happens |
 | :--- | :--- |
@@ -29,7 +29,10 @@ KODA is designed around controlled, reviewable changes.
 
 ## Limits
 
-- TypeScript only: `.ts`, `.tsx`, `.mts`, `.cts`.
+- TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`) and JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`) only.
+- JavaScript carries less type information. When a name is used on a value whose type is unknown, KODA can't tell what it refers to: a rename lists those places for you to check, and a delete is refused.
+- If the project has a `tsconfig.json`, JavaScript files are included only when it sets `allowJs` or `checkJs`.
+- Minified files, and JavaScript files over 1 MB, are skipped.
 - Supports the first workspace folder only.
 - Code modifications are limited to rename and delete operations.
 - KODA does not generate or write new code.

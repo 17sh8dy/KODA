@@ -15,7 +15,7 @@ export interface ChangesetPolicy {
 }
 
 export const DEFAULT_CHANGESET_POLICY: ChangesetPolicy = {
-  allowedExtensions: [".ts", ".tsx", ".mts", ".cts"],
+  allowedExtensions: [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
   forbiddenDirectories: [".git", "node_modules", ".vscode"],
   maxFilesWithoutExpansion: 25,
 };

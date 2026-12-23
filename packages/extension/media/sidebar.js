@@ -186,7 +186,7 @@
   });
 
   const welcome = el("div", "msg koda");
-  welcome.appendChild(el("div", "", "Ask about your TypeScript project, or ask for a rename or delete. Nothing is changed without your approval. For example:"));
+  welcome.appendChild(el("div", "", "Ask about your TypeScript or JavaScript project, or ask for a rename or delete. Nothing is changed without your approval. For example:"));
   const examples = el("ul", "choices");
   for (const example of ["explain this", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>"]) {
     const item = el("li");

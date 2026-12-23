@@ -23,7 +23,7 @@ describe("toView", () => {
   it("says whether answers come from a loaded project", () => {
     const r = interpreter.interpret("explain this", { selection: "Player.update" });
     expect(toView(r, true).note).toMatch(/TypeScript compiler/);
-    expect(toView(r, false).note).toMatch(/No TypeScript workspace/);
+    expect(toView(r, false).note).toMatch(/No project is open/);
   });
 });
 

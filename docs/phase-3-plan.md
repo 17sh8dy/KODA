@@ -49,7 +49,7 @@ see Phase 1 results).
 ## Out of scope
 
 Generation (Phase 4); compiler-guided repair, `fix_error`, `optimize_performance` (Phase 5);
-JavaScript projects and second languages (Phase 6); reading unsaved buffers into the model;
+second languages (Phase 6; JavaScript was added early in 0.2.0, see [ADR 0012](adr/0012-javascript-projects.md)); reading unsaved buffers into the model;
 multi-root workspaces; delete-and-fix-callers.
 
 ## Open questions for the user

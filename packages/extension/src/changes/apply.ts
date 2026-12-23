@@ -14,14 +14,14 @@ export interface Prepared {
 
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly message: string };
 
-const SOURCE = /\.(ts|tsx|mts|cts)$/i;
+const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i;
 
 function isInside(root: string, target: string): boolean {
   const rel = relative(root, target);
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 }
 
-/** Unsaved TypeScript files inside the folder: KODA reads from disk, so it must not ignore them. */
+/** Unsaved source files inside the folder: KODA reads from disk, so it must not ignore them. */
 export function unsavedSources(folder: vscode.Uri): string[] {
   return vscode.workspace.textDocuments
     .filter((d) => d.isDirty && d.uri.scheme === "file" && SOURCE.test(d.uri.fsPath) && isInside(folder.fsPath, d.uri.fsPath))

@@ -49,7 +49,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   }
 
   const describe = (files: number, symbols: number, indexMs: number) =>
-    files > 0 ? `Ready — ${files} files, ${symbols} symbols (indexed in ${indexMs} ms)` : "Ready — no TypeScript workspace open";
+    files > 0 ? `Ready — ${files} files, ${symbols} symbols (indexed in ${indexMs} ms)` : "Ready — no TypeScript or JavaScript files found";
 
   async function restart(): Promise<void> {
     if (!initStarted) return;
@@ -144,9 +144,9 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
       if (client && ready) void client.filesChanged({ files }).catch((e: unknown) => log.error(`Update failed: ${String(e)}`));
     }, 300);
   };
-  const watcher = vscode.workspace.createFileSystemWatcher("**/*.{ts,tsx,mts,cts}");
-  // A changed tsconfig or folder changes which files belong to the project.
-  const config = vscode.workspace.createFileSystemWatcher("**/tsconfig*.json");
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}");
+  // A changed tsconfig, jsconfig or folder changes which files belong to the project.
+  const config = vscode.workspace.createFileSystemWatcher("**/{tsconfig,jsconfig}*.json");
   let reindexTimer: ReturnType<typeof setTimeout> | undefined;
   const reindex = () => {
     if (reindexTimer) clearTimeout(reindexTimer);

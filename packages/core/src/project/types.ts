@@ -38,7 +38,7 @@ export interface SymbolFacts {
   readonly implements: readonly string[];
   /** Project symbols this symbol's body calls (qualified names, sorted). */
   readonly calls: readonly string[];
-  /** Project symbols whose bodies call this symbol (qualified names, sorted). */
+  /** Project symbols whose bodies call this symbol (qualified names), or the file for top-level code; sorted. */
   readonly callers: readonly string[];
   /** Project fields this symbol's body assigns to (qualified names, sorted). */
   readonly writes: readonly string[];

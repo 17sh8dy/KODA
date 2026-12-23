@@ -84,7 +84,7 @@ describe("checkPath (hostile paths)", () => {
     ["package.json", "unsupported_type"],
     ["package-lock.json", "unsupported_type"],
     ["tsconfig.json", "unsupported_type"],
-    ["src/a.js", "unsupported_type"],
+    ["src/a.py", "unsupported_type"],
     ["src/noext", "unsupported_type"],
     [".ts", "unsupported_type"],
   ];
