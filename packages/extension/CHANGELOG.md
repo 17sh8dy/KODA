@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Projects split into packages now use each package's own `tsconfig.json`: JSX, type packages, libraries and short import names such as `@/components`. Before, KODA could report thousands of errors there that were not real.
+- Find, rename and fix follow symbols from one package to another, also when a package is imported through its build output.
+- Files that no package checks, such as tests, no longer count as project errors. Ask about one while it is open and KODA still looks at it.
+- `import "./style.css"` is no longer reported as an error unless your settings ask for that check.
+
 ## 0.5.0
 
 - Ready-made Three.js code: `create a scene with lights, a cube and orbit controls` writes a complete, working scene.

@@ -22,6 +22,8 @@ export interface FixerContext {
   readonly withChangeset: <T>(changeset: Changeset, work: () => T) => T;
   /** Whether an error is reported to the user: most are not, in JavaScript without type checking. */
   readonly shown: (sf: ts.SourceFile, code: number) => boolean;
+  /** Files that no package checks: not part of "the project" when fixing everything. */
+  readonly leftOut: (file: string) => boolean;
   readonly location: (sf: ts.SourceFile, position: number) => Location;
 }
 
@@ -359,7 +361,7 @@ export function createFixer(project: FixerContext): (request: FixRequest) => Fix
   return (request) => {
     styles.clear();
     const file = request.file ? posix.join(project.root, request.file) : undefined;
-    if (request.where === "project") return fixMany([...project.projectFiles].sort(), request, "this project");
+    if (request.where === "project") return fixMany([...project.projectFiles].filter((f) => !project.leftOut(f)).sort(), request, "this project");
     if (request.where === "symbol") {
       const name = request.symbol!;
       const d = project.declared().get(name);

@@ -22,6 +22,7 @@ import {
 } from "@koda/core";
 import ts from "typescript";
 import { createGenerator, difference } from "./create.js";
+import { combine as combineSettings, readPackages, type ModuleResolver } from "./config.js";
 import { createFixer } from "./fix.js";
 import { assignedFunction, exportedNames, exportTarget, isRequireCall, linkedIdentifier, prototypeMember, statementOf } from "./commonjs.js";
 
@@ -46,6 +47,7 @@ const DEFAULT_OPTIONS: ts.CompilerOptions = {
   strict: true,
   noEmit: true,
   skipLibCheck: true,
+  jsx: ts.JsxEmit.Preserve,
 };
 
 export interface Declared {
@@ -127,6 +129,28 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
   const parseConfig = (path: string) => ts.parseJsonConfigFileContent(ts.readConfigFile(path, ts.sys.readFile).config ?? {}, ts.sys, root, undefined, path);
   /** Whether the config itself lists the files (otherwise the folder is scanned). */
   let listed = false;
+  /** How imports resolve when packages have their own settings. */
+  let resolver: ModuleResolver | undefined;
+  /** Files every package leaves out, such as tests: their errors are only reported when asked about. */
+  let leftOut: (file: string) => boolean = () => false;
+  /** Uses the settings of the packages inside the folder, if there are any. */
+  const readSettings = (): string[] => {
+    const configs: string[] = [];
+    scan(root, configs, /^(?:ts|js)config\.json$/);
+    // A folder with both has a tsconfig.json for the compiler: the other one is ignored, as above.
+    const packages = readPackages([...(configPath ? [configPath] : []), ...configs.filter((f) => !f.endsWith("/jsconfig.json") || !configs.includes(f.replace(/jsconfig\.json$/, "tsconfig.json")))]);
+    if (packages.length === 0) return [];
+    const combined = combineSettings(packages);
+    resolver = combined.resolver;
+    const known: string[] = [];
+    scan(root, known);
+    const outside = new Set(known.filter((f) => !packages.some((p) => p.files.has(f))));
+    leftOut = (f) => outside.has(f);
+    compilerOptions = { ...combined.options, noEmit: true };
+    if (packages.some((p) => p.options.allowJs ?? p.options.checkJs) || !configPath) compilerOptions.allowJs = true;
+    if (!packages.every((p) => p.options.checkJs)) delete compilerOptions.checkJs;
+    return [...combined.declarations];
+  };
   if (options.files) {
     fileNames = options.files.map(toPosix);
   } else if (configPath) {
@@ -138,18 +162,21 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     if (!listed) {
       const found: string[] = [];
       scan(root, found);
+      fileNames.push(...readSettings());
       if (found.every((f) => JS.test(f))) compilerOptions = { ...compilerOptions, allowJs: true };
       fileNames.push(...found);
     }
   } else {
     compilerOptions = { ...DEFAULT_OPTIONS, allowJs: true };
-    fileNames = [];
+    fileNames = readSettings();
     scan(root, fileNames);
   }
   const userChecksJs = compilerOptions.checkJs === true;
   const acceptsJs = compilerOptions.allowJs ?? userChecksJs;
   if (acceptsJs) compilerOptions = { ...compilerOptions, allowJs: true, checkJs: true };
   else fileNames = fileNames.filter((f) => !JS.test(f));
+  // On by default since TypeScript 6, but `import "./style.css"` is fine unless a project says otherwise.
+  compilerOptions = { ...compilerOptions, noUncheckedSideEffectImports: compilerOptions.noUncheckedSideEffectImports ?? false };
   const projectFiles = new Set(fileNames.filter((f) => f.startsWith(root + "/") && !f.endsWith(".d.ts")));
   const versions = new Map<string, number>();
   const overlay = new Map<string, string | null>();
@@ -174,6 +201,11 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     directoryExists: ts.sys.directoryExists,
     getDirectories: ts.sys.getDirectories,
   };
+  if (resolver) {
+    const { resolve } = resolver;
+    host.resolveModuleNameLiterals = (literals, file, redirected, settings, source) =>
+      resolve(literals, file, redirected, settings, source, { fileExists: (f) => host.fileExists(f), readFile: read, directoryExists: ts.sys.directoryExists, getDirectories: ts.sys.getDirectories, ...(ts.sys.realpath ? { realpath: ts.sys.realpath } : {}) });
+  }
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
 
   // ---- symbol index (rebuilt lazily after edits) ----
@@ -529,7 +561,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
 
   /** `everything` includes type errors in JavaScript that did not opt in (for verification). */
   function diagnostics(file?: string, everything = false): DiagnosticInfo[] {
-    const targets = file ? [posix.join(root, toPosix(file))].filter((f) => projectFiles.has(f)) : [...projectFiles].sort();
+    const targets = file ? [posix.join(root, toPosix(file))].filter((f) => projectFiles.has(f)) : [...projectFiles].filter((f) => everything || !leftOut(f)).sort();
     const out: DiagnosticInfo[] = [];
     for (const f of targets) {
       const sf = program().getSourceFile(f);
@@ -826,6 +858,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
         const path = posix.join(root, change.path);
         versions.set(path, (versions.get(path) ?? 0) + 1);
       }
+      resolver?.reset();
       index = undefined;
     };
     try {
@@ -932,6 +965,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     conventions,
     declared: () => idx().byName,
     withChangeset,
+    leftOut: (file) => leftOut(file),
     shown: (sf, code) => isTypeChecked(sf) || PLAIN_JS_ERRORS.has(code),
     location,
   });
@@ -991,6 +1025,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
         fileNames = fileNames.filter((f) => f !== file);
       }
       versions.set(file, (versions.get(file) ?? 0) + 1);
+      resolver?.reset();
       index = undefined;
       errorsNow = undefined;
     },
