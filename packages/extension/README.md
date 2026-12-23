@@ -16,6 +16,9 @@ Open a folder containing TypeScript or JavaScript files, select the **KODA** ico
 | `explain this error` | Explains the compiler error on the current line |
 | `rename speed to moveSpeed` | Previews changes across files before applying |
 | `create a class Boss that extends Enemy` | Writes the outline, with the required members and imports |
+| `create a scene with lights and orbit controls` | Writes a complete Three.js scene |
+| `add orbit controls` | Adds them to the scene in your open file |
+| `write a debounce function` | Writes a ready-made, tested helper |
 | `fix this error` | Fixes the compiler error at your cursor, or asks when there are several ways |
 | `fix all errors in this file` | Fixes what has one clear fix and lists the rest; `in the project` works too |
 | `add the missing imports` | Adds only the imports |
@@ -44,7 +47,7 @@ KODA is designed around controlled, reviewable changes.
 - Minified files, and JavaScript files over 1 MB, are skipped.
 - Supports the first workspace folder only.
 - KODA can create classes, interfaces, enums, functions, methods, fields and test outlines, rename and delete symbols, and fix compiler errors. Other changes are not supported yet.
-- New methods and functions are outlines. Their bodies throw an error until you write the logic; KODA does not invent it. It fixes errors the compiler reports, and can't tell whether working code does what you meant. Test outlines are to-do lists for the same reason.
+- New methods and functions are outlines. Their bodies throw an error until you write the logic; KODA does not invent it, except for the ready-made pieces it knows: Three.js scenes, lights, shapes, controls, model loading and click detection, and common helpers such as debounce, clamp, shuffle and retry. It fixes errors the compiler reports, and can't tell whether working code does what you meant. Test outlines are to-do lists for the same reason.
 - Plain-language requests can be misinterpreted. Always review a preview's target and changes before applying.
 
 ## Privacy

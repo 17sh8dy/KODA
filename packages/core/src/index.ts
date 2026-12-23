@@ -73,6 +73,7 @@ export type { ChangesetError, ChangesetErrorCode, ChangesetSummary, ChangesetVal
 export { applyChangeset, invertChangeset, editFile } from "./changeset/apply.js";
 export type { ApplyError, ApplyErrorCode, ApplyResult, InvertResult } from "./changeset/apply.js";
 export { fixRequestText, readFix, type FixScope } from "./generate/fix.js";
+export { readRecipes, type RecipeRequest } from "./generate/recipe.js";
 export { prepareRequest, prepareRequests } from "./generate/request.js";
 export type { CreationDetails, PreparedRequest } from "./generate/request.js";
 export { proposeChange, proposeSequence } from "./project/propose.js";

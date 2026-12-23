@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+- Ready-made Three.js code: `create a scene with lights, a cube and orbit controls` writes a complete, working scene.
+- `add lights`, `add orbit controls`, `add a sphere called ball` and `add resize handling` go right below the scene, camera and renderer in your open file. Without those, you get a function instead.
+- `add a model loader` and `add click detection` for `.glb` models and clicked objects.
+- Ready-made helpers: debounce, throttle, sleep, clamp, lerp, map range, random integer, shuffle, chunk, group by, retry, fetch JSON and an event emitter. For example, `write a debounce function`.
+- This code is complete, not a placeholder. It was written and tested by hand, and it follows your project's style. JavaScript gets documentation comments instead of types.
+- If Three.js is missing from your project, KODA tells you what to install.
+- Every request has a button that puts its text back in the box, to change it or send it again.
+
 ## 0.4.0
 
 - KODA can fix compiler errors: click one and type `fix this error`. It covers missing imports, misspelled names, missing `await` and `async`, missing class members, `super()` calls and more.

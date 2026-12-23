@@ -5,10 +5,11 @@
  */
 import { existsSync } from "node:fs";
 import { posix } from "node:path";
-import { editFile, type Changeset, type Conventions, type CreateRequest, type FileOperation, type ProducerResult } from "@koda/core";
+import { editFile, type Changeset, type Conventions, type CreateRequest, type FileOperation, type ModifiableProject, type ProducerResult, type RecipeRequest } from "@koda/core";
 import ts from "typescript";
 import { assignedFunction, exportTarget, isRequireCall } from "./commonjs.js";
 import type { Declared } from "./project.js";
+import { ADDONS, recipeFor, type Recipe } from "./recipes.js";
 import { createStyles, type Style } from "./style.js";
 
 export interface GeneratorContext {
@@ -40,7 +41,7 @@ const MAX_COMPLETIONS = 20;
 
 type TopLevel = "class" | "interface" | "enum" | "function";
 
-export function createGenerator(project: GeneratorContext): (request: CreateRequest) => ProducerResult {
+export function createGenerator(project: GeneratorContext): Pick<ModifiableProject, "create" | "recipe"> {
   const styleOf = createStyles(project);
 
   const placeholder = (style: Style) => {
@@ -188,7 +189,8 @@ export function createGenerator(project: GeneratorContext): (request: CreateRequ
       const multiline = last && base.slice(assigned.getStart(sf), last.getStart(sf)).includes("\n");
       const at = last ? last.getEnd() : assigned.getStart(sf) + 1;
       const added = !last ? ` ${name} ` : multiline ? `,${nl}${style.unit}${name}` : `, ${name}`;
-      return `${base.slice(0, start)}${block}${nl}${nl}${base.slice(start, at)}${added}${base.slice(at)}`;
+      const gap = start === 0 || /\n[ \t]*\r?\n$/.test(base.slice(0, start)) ? "" : nl;
+      return `${base.slice(0, start)}${gap}${block}${nl}${nl}${base.slice(start, at)}${added}${base.slice(at)}`;
     }
     if (exportStatement) throw new Refusal(`${project.relative(file)} exports a single value, so nothing else can be exported from it. Name another file.`);
     return `${base.trimEnd()}${nl}${nl}${block}${nl}exports.${name} = ${name}${style.semi}${nl}`;
@@ -438,25 +440,178 @@ export function createGenerator(project: GeneratorContext): (request: CreateRequ
     return done(changesetFor(file, base, text, `Tests for ${request.name}`), false, ["The tests are a to-do list read from the code: write each check yourself."]);
   }
 
+  // ---- ready-made code ----
+
+  /** A template in the project's style: types only in TypeScript, then quotes, semicolons and indentation. */
+  function styled(code: string, style: Style): string[] {
+    let text = style.js ? code.replace(/«[^»]*»/g, "") : code.replace(/[«»]/g, "");
+    if (style.preferences.quotePreference === "single") text = text.replace(/"/g, "'");
+    if (!style.semi) text = text.replace(/;$/gm, "");
+    return text.split("\n").map((line) => line.replace(/^(?: {2})+/, (spaces) => style.unit.repeat(spaces.length / 2)));
+  }
+
+  /** `@param` and `@returns` for JavaScript, read from the TypeScript form of a template. */
+  function tagsOf(code: string): string[] {
+    const sf = ts.createSourceFile("recipe.ts", code.replace(/[«»]/g, ""), ts.ScriptTarget.Latest, true);
+    const [fn] = sf.statements;
+    if (!fn || !ts.isFunctionDeclaration(fn)) return [];
+    const variables = fn.typeParameters?.map((t) => `@template ${t.constraint ? `{${t.constraint.getText(sf)}} ` : ""}${t.name.text}`) ?? [];
+    const parameters = fn.parameters.map((p) => `@param {${p.type!.getText(sf)}} ${p.questionToken ? `[${p.name.getText(sf)}]` : p.initializer ? `[${p.name.getText(sf)}=${p.initializer.getText(sf)}]` : p.name.getText(sf)}`);
+    return [...variables, ...parameters, ...(fn.type && fn.type.kind !== ts.SyntaxKind.VoidKeyword ? [`@returns {${fn.type.getText(sf)}}`] : [])];
+  }
+
+  const isModule = (file: string, base: string | undefined, sf: ts.SourceFile | undefined) => base === undefined || base.trim() === "" || (!isCommonJs(base) && !file.endsWith(".cjs") && sf !== undefined && isEsModule(sf));
+
+  /** Adds the Three.js imports a piece needs. The file may know Three.js by another name. */
+  function withThree(text: string, file: string, addons: readonly string[], style: Style): string {
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const imports = sf.statements.filter(ts.isImportDeclaration);
+    const bound = boundNames(sf);
+    const everywhere = [...project.projectFiles].map((f) => project.read(f) ?? "").join("\n");
+    const folder = everywhere.includes("three/examples/jsm/") && !everywhere.includes("three/addons/") ? "three/examples/jsm/" : "three/addons/";
+    const q = style.preferences.quotePreference === "single" ? "'" : '"';
+    const lines = [
+      ...(bound.includes("THREE") || !/\bTHREE\./.test(text) ? [] : [`import * as THREE from ${q}three${q}${style.semi}`]),
+      ...addons.filter((name) => !bound.includes(name)).map((name) => `import { ${name} } from ${q}${folder}${ADDONS[name]!}${q}${style.semi}`),
+    ];
+    if (lines.length === 0) return text;
+    const last = imports.at(-1);
+    const block = lines.join(style.newLine);
+    if (last) return `${text.slice(0, last.getEnd())}${style.newLine}${block}${text.slice(last.getEnd())}`;
+    // Below a file comment or "use strict", above the first code.
+    const first = sf.statements[0];
+    const at = first ? first.getStart(sf, true) : 0;
+    return `${text.slice(0, at)}${block}${style.newLine}${style.newLine}${text.slice(at)}`;
+  }
+
+  /** Whether the project can load Three.js, and what to do if not. */
+  function threeSetup(js: boolean): string[] {
+    const manifest = (() => {
+      try {
+        return JSON.parse(project.read(absolute("package.json")) ?? "{}") as Record<string, Record<string, string> | undefined>;
+      } catch {
+        return {};
+      }
+    })();
+    const known = { ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies };
+    const has = (name: string) => name in known || existsSync(absolute(`node_modules/${name}/package.json`));
+    const missing = [...(has("three") ? [] : ["npm install three"]), ...(js || has("@types/three") ? [] : ["npm install -D @types/three"])];
+    return missing.length > 0 ? [`This needs Three.js. Run in the terminal: ${missing.join(" and ")}`] : [];
+  }
+
+  /** The one scene, camera and renderer a file creates, when they live in the same block. */
+  function sceneObjects(sf: ts.SourceFile, needs: readonly string[]): { names: Record<string, string>; last: ts.Statement; block: ts.Node } | undefined {
+    const KINDS: Record<string, RegExp> = { scene: /^Scene$/, camera: /^PerspectiveCamera$/, renderer: /^(?:WebGL|WebGPU)Renderer$/ };
+    const found: { kind: string; name: string; statement: ts.Statement }[] = [];
+    const visit = (n: ts.Node): void => {
+      if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isNewExpression(n.initializer)) {
+        const made = n.initializer.expression.getText(sf).split(".").at(-1)!;
+        const kind = needs.find((k) => KINDS[k]!.test(made));
+        if (kind && ts.isVariableStatement(n.parent.parent)) found.push({ kind, name: n.name.text, statement: n.parent.parent });
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+    const block = found[0]?.statement.parent;
+    if (!block || found.length !== needs.length || new Set(found.map((f) => f.kind)).size !== needs.length || found.some((f) => f.statement.parent !== block)) return undefined;
+    return { names: Object.fromEntries(found.map((f) => [f.kind, f.name])), last: found.reduce((a, b) => (b.statement.pos > a.statement.pos ? b : a)).statement, block };
+  }
+
+  /** Puts the lines right below the objects they use, or returns undefined when those are not there. */
+  function inlined(recipe: Recipe, request: RecipeRequest, file: string, base: string, style: Style): string | undefined {
+    const { inline } = recipe;
+    const sf = project.program().getSourceFile(file);
+    const at = inline && sf && sceneObjects(sf, inline.needs);
+    if (!inline || !sf || !at) return undefined;
+    const object = request.name ?? request.id;
+    const declared = new Set<string>();
+    const collect = (n: ts.Node): void => {
+      if ((ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isParameter(n) || ts.isImportSpecifier(n)) && n.name && ts.isIdentifier(n.name)) declared.add(n.name.text);
+      ts.forEachChild(n, collect);
+    };
+    collect(sf);
+    const taken = inline.declares?.replace("OBJECT", object).split(" ").find((name) => declared.has(name));
+    if (taken) throw new Refusal(`${project.relative(file)} already has something called ${taken}.${inline.declares === "OBJECT" ? ` Name the new one, e.g. "add a ${request.id} called ${request.id}2".` : ""}`);
+    const code = inline.code.replace(/OBJECT/g, object).replace(/(?<![.\w"])(scene|camera|renderer)\b(?!:)/g, (word) => at.names[word] ?? word);
+    const outer = /^[ \t]*/.exec(base.slice(base.lastIndexOf("\n", at.last.getStart(sf) - 1) + 1))![0];
+    const lines = styled(code, style).map((line) => (line ? outer + line : line));
+    const end = at.last.getEnd() + /^[^\r\n]*/.exec(base.slice(at.last.getEnd()))![0].length;
+    return `${base.slice(0, end)}${style.newLine}${lines.join(style.newLine)}${base.slice(end)}`;
+  }
+
+  function recipe(request: RecipeRequest & { readonly currentFile?: string }): ProducerResult {
+    if (request.unknown?.length) throw new Refusal(`KODA has no ready-made ${request.unknown.join(" or ")}. A scene can have lights, orbit controls, a cube, a sphere, a floor, a cylinder, a cone and a torus. The camera is always there.`);
+    const found = recipeFor(request.id, request.parts);
+    if (!found) throw new Refusal(`KODA has no ready-made code called ${request.id}.`);
+    if (request.name) checkName(request.name, false);
+
+    const current = request.currentFile && !request.path && project.projectFiles.has(absolute(request.currentFile)) ? absolute(request.currentFile) : undefined;
+    if (current && found.inline) {
+      const base = project.read(current) ?? "";
+      const style = styleOf(current, base);
+      const text = inlined(found, request, current, base, style);
+      if (text !== undefined) {
+        const usesGlobal = !isModule(current, base, project.program().getSourceFile(current));
+        if (usesGlobal && found.addons?.length) throw new Refusal(`${project.relative(current)} is not a module, so it can't import ${found.addons.join(" and ")}.`);
+        const title = `Add ${found.title} in ${project.relative(current)}`;
+        return { ...done(changesetFor(current, base, usesGlobal ? text : withThree(text, current, found.addons ?? [], style), title), false, usesGlobal ? [] : threeSetup(style.js)), title };
+      }
+    }
+
+    const name = request.name ?? found.name;
+    const existing = project.declared().get(name);
+    if (existing) throw new Refusal(`${name} already exists in ${existing.file}. To get another one, add a name, e.g. "called ${name}2".`);
+    const place = { kind: "function" as const, name: request.id === "scene" ? (request.name ?? "scene") : name, ...(request.path ? { path: request.path } : {}), ...(request.here ? { here: true } : {}), ...(request.currentFile ? { currentFile: request.currentFile } : {}) };
+    // A scene or a class gets its own file; helpers go into the open one.
+    const own = request.id === "scene" || found.code.startsWith("class");
+    const file = destination(place, own ? "class" : "function");
+    const known = project.projectFiles.has(file);
+    if (!known && existsSync(file)) throw new Refusal(`${project.relative(file)} exists, but it is not part of the files KODA analyses.`);
+    const base = known ? project.read(file) : undefined;
+    const sf = known ? project.program().getSourceFile(file) : undefined;
+    if (sf && boundNames(sf).includes(name)) throw new Refusal(`${project.relative(file)} already uses the name ${name}.`);
+    const style = styleOf(file, base);
+    if (found.three && !isModule(file, base, sf)) throw new Refusal(`${project.relative(file)} is not an ES module, and Three.js has to be imported. Name a new file, e.g. "in ${posix.join(posix.dirname(project.relative(file)), `scene${posix.extname(file)}`)}".`);
+
+    const code = found.code.replace(/\bNAME\b/g, name);
+    const tags = style.js ? tagsOf(code) : [];
+    const doc = tags.length === 0 ? [`/** ${found.doc} */`] : ["/**", ` * ${found.doc}`, ...tags.map((tag) => ` * ${tag}`), " */"];
+    const written = appendDeclaration(file, base, name, [...doc, ...styled(code, style)], doc.length, found.three ? { ...style, js: false } : style);
+    const text = found.three ? withThree(written, file, found.addons ?? [], style) : written;
+    const title = `Create ${name}, ${found.title}, in ${project.relative(file)}`;
+    return {
+      ...done(changesetFor(file, base, text, title), false, found.three ? threeSetup(style.js) : []),
+      title,
+      notes: [`To use it: ${found.usage.replaceAll(found.name, name)}`],
+    };
+  }
+
   const isHidden = (node: ts.Node) => ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword);
 
-  const done = (changeset: Changeset, hasPlaceholder: boolean, notes: readonly string[] = []): ProducerResult => ({
+  const done = (changeset: Changeset, hasPlaceholder: boolean, notes: readonly string[] = []): Extract<ProducerResult, { ok: true }> => ({
     ok: true,
     changeset,
     places: 1,
     warnings: [...notes, ...(hasPlaceholder ? ["Method and function bodies are placeholders: they throw an error until you write them."] : [])],
   });
 
-  return (request) => {
+  const attempt = (work: () => ProducerResult): ProducerResult => {
     try {
-      if (request.kind === "tests") return tests(request);
-      const isMember = request.kind === "method" || request.kind === "field";
-      checkName(request.name, isMember);
-      return request.kind === "method" || request.kind === "field" ? member(request, request.kind) : topLevel(request, request.kind);
+      return work();
     } catch (error) {
       if (error instanceof Refusal) return { ok: false, reason: error.message };
       throw error;
     }
+  };
+
+  return {
+    recipe: (request) => attempt(() => recipe(request)),
+    create: (request) => attempt(() => {
+      if (request.kind === "tests") return tests(request);
+      const isMember = request.kind === "method" || request.kind === "field";
+      checkName(request.name, isMember);
+      return request.kind === "method" || request.kind === "field" ? member(request, request.kind) : topLevel(request, request.kind);
+    }),
   };
 }
 
@@ -494,7 +649,7 @@ function importsName(statement: ts.ImportDeclaration | ts.VariableStatement, nam
 function boundNames(sf: ts.SourceFile): string[] {
   const out: string[] = [];
   const add = (n: ts.Node): void => {
-    if ((ts.isImportClause(n) || ts.isImportSpecifier(n) || ts.isBindingElement(n) || ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n)) && n.name && ts.isIdentifier(n.name)) out.push(n.name.text);
+    if ((ts.isImportClause(n) || ts.isNamespaceImport(n) || ts.isImportSpecifier(n) || ts.isBindingElement(n) || ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n)) && n.name && ts.isIdentifier(n.name)) out.push(n.name.text);
     if (!ts.isFunctionLike(n)) ts.forEachChild(n, add);
   };
   for (const s of sf.statements) if (ts.isImportDeclaration(s) || ts.isVariableStatement(s) || ts.isFunctionDeclaration(s)) add(s);

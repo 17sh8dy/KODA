@@ -6,6 +6,7 @@ import { validateChangeset, type ChangesetSummary } from "../changeset/validate.
 import type { Changeset } from "../changeset/types.js";
 import type { CreationDetails, PreparedRequest } from "../generate/request.js";
 import { fixRequestText, type FixScope } from "../generate/fix.js";
+import type { RecipeRequest } from "../generate/recipe.js";
 import type { Interpretation, SlotValue, Vocabulary } from "../nlu/types.js";
 import { ERROR_CATALOG } from "./errors.js";
 import type { DiagnosticInfo, Location, ProjectModel } from "./types.js";
@@ -19,7 +20,7 @@ export interface Verification {
 
 /** What a language adapter returns for one modification: a change, or why it will not make one. */
 export type ProducerResult =
-  | { readonly ok: true; readonly changeset: Changeset; readonly places: number; readonly warnings: readonly string[] }
+  | { readonly ok: true; readonly changeset: Changeset; readonly places: number; readonly warnings: readonly string[]; readonly title?: string; readonly notes?: readonly string[] }
   | { readonly ok: false; readonly reason: string; readonly blockers?: readonly Location[] };
 
 /** What to create. Text fields are source code as the user typed it; the adapter checks them. */
@@ -58,6 +59,8 @@ export type FixResult =
 export interface ModifiableProject extends ProjectModel {
   /** Produces new code in the project's own style. Bodies are placeholders (ADR 0013). */
   create(request: CreateRequest): ProducerResult;
+  /** Writes ready-made code: next to the objects it needs in the open file, else as a function. */
+  recipe(request: RecipeRequest & { readonly currentFile?: string }): ProducerResult;
   /** Runs `work` as if the changeset had been applied. Nothing is written. */
   within<T>(changeset: Changeset, work: () => T): T;
   /** One changeset with the effect of `first` followed by `second` (which was made after `first`). */
@@ -99,6 +102,8 @@ interface ProposalContext {
   readonly currentFile?: string;
   /** Which errors to fix, when the request says so by place. */
   readonly fix?: FixScope;
+  /** Ready-made code to write. */
+  readonly recipe?: RecipeRequest;
   /** 1-based cursor position in `currentFile`. */
   readonly cursor?: { readonly line: number; readonly column: number };
   /** The open file, when it is not in the project folder. */
@@ -137,6 +142,7 @@ export function proposeChange(
   isWrite: (operation: string) => boolean,
   context: ProposalContext = {},
 ): Proposal | undefined {
+  if (context.recipe) return proposeRecipe(context.recipe, project, context);
   if (interpretation.decision.disposition !== "preview") return undefined;
   const writes = interpretation.steps.filter((s) => isWrite(s.operation));
   const [step] = writes;
@@ -194,6 +200,24 @@ export function proposeChange(
     ok: true,
     changeset: produced.changeset,
     title,
+    summary: validation.summary,
+    ...(verification ? { verification } : {}),
+    warnings: produced.warnings,
+  };
+}
+
+function proposeRecipe(recipe: RecipeRequest, project: ModifiableProject, context: ProposalContext): Proposal {
+  const refused = "Can't write this";
+  const produced = project.recipe({ ...recipe, ...(context.currentFile ? { currentFile: context.currentFile } : {}) });
+  if (!produced.ok) return no(refused, produced.reason, produced.blockers ?? []);
+  const validation = validateChangeset(produced.changeset);
+  if (!validation.ok) return no(refused, validation.errors[0]?.message ?? "The change is not allowed.");
+  const verification = context.verify === false ? undefined : checked(project, produced.changeset);
+  return {
+    ok: true,
+    changeset: produced.changeset,
+    title: produced.title ?? produced.changeset.description,
+    ...(produced.notes ? { steps: produced.notes } : {}),
     summary: validation.summary,
     ...(verification ? { verification } : {}),
     warnings: produced.warnings,
@@ -313,19 +337,21 @@ export function proposeSequence(
 ): { readonly interpretations: readonly Interpretation[]; readonly proposal?: Proposal } {
   const interpretations: Interpretation[] = [];
   const steps: string[] = [];
+  let changes = 0;
   const warnings = new Set<string>();
   let all: Changeset | undefined;
   for (const request of requests) {
     const run = () => {
       const interpretation = interpret(request.text, project.vocabulary());
-      return { interpretation, proposal: proposeChange(interpretation, project, isWrite, { ...context, details: request.details, ...(request.fix ? { fix: request.fix } : {}), verify: false }) };
+      return { interpretation, proposal: proposeChange(interpretation, project, isWrite, { ...context, details: request.details, ...(request.fix ? { fix: request.fix } : {}), ...(request.recipe ? { recipe: request.recipe } : {}), verify: false }) };
     };
     const { interpretation, proposal } = all ? project.within(all, run) : run();
     // A question about one step is a question about the request: nothing is proposed.
     if (!proposal) return { interpretations: [interpretation] };
     interpretations.push(interpretation);
     if (!proposal.ok) return { interpretations, proposal };
-    steps.push(proposal.title);
+    steps.push(proposal.title, ...(proposal.steps ?? []));
+    changes++;
     for (const warning of proposal.warnings) warnings.add(warning);
     all = all ? project.combine(all, proposal.changeset, "Several changes") : proposal.changeset;
   }
@@ -338,7 +364,7 @@ export function proposeSequence(
     proposal: {
       ok: true,
       changeset: all,
-      title: `${steps.length} changes in ${plural(validation.summary.files, "file")}`,
+      title: `${changes} changes in ${plural(validation.summary.files, "file")}`,
       steps,
       summary: validation.summary,
       ...(verification ? { verification } : {}),

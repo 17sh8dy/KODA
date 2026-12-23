@@ -93,7 +93,7 @@ function handle(request: WorkerRequest): unknown {
       const read = interpreter.interpret(prepared.text, editor);
       const interpretation = { ...read, text: request.text };
       const results = project ? executeReadOnly(interpretation, project, file ? { file, line: cursor!.line, column: cursor!.column } : {}) : [];
-      const proposal = project ? proposeChange(interpretation, project, isWrite, { details: prepared.details, ...(prepared.fix ? { fix: prepared.fix } : {}), ...at }) : undefined;
+      const proposal = project ? proposeChange(interpretation, project, isWrite, { details: prepared.details, ...(prepared.fix ? { fix: prepared.fix } : {}), ...(prepared.recipe ? { recipe: prepared.recipe } : {}), ...at }) : undefined;
       const result: InterpretResult = {
         view: toView(interpretation, project !== undefined),
         results: toResultViews(results),

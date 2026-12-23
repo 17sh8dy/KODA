@@ -904,7 +904,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     return { description, operations: paths.map((path) => difference(path, original.get(path), end.files.get(path)!)) };
   }
 
-  const create = createGenerator({
+  const { create, recipe } = createGenerator({
     root,
     program,
     service,
@@ -968,6 +968,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     symbolAt,
     conventions,
     create,
+    recipe,
     within: withChangeset,
     combine,
     fix,

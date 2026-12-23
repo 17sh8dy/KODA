@@ -5,6 +5,7 @@
  */
 
 import { readFix, type FixScope } from "./fix.js";
+import { readRecipes, type RecipeRequest } from "./recipe.js";
 
 export interface CreationDetails {
   readonly name?: string;
@@ -30,6 +31,8 @@ export interface PreparedRequest {
   readonly details: CreationDetails;
   /** Set when the request asks to fix compiler errors by place rather than by symbol. */
   readonly fix?: FixScope;
+  /** Set when the request asks for ready-made code. */
+  readonly recipe?: RecipeRequest;
 }
 
 const NOUN = "class|interface|enum|function|func|fn|method|field|property|member|attribute|variable";
@@ -239,6 +242,8 @@ function expandPlural(clause: string): string[] {
 export function prepareRequests(input: string): readonly PreparedRequest[] {
   const fix = readFix(input);
   if (fix) return [{ text: "fix the error", details: {}, fix }];
+  const recipes = readRecipes(input);
+  if (recipes) return recipes.map((recipe) => ({ text: `create a function called ${recipe.name ?? recipe.id}`, details: {}, recipe }));
   const single = [prepareRequest(input)];
   const text = input.trim().replace(/[.!?]+$/, "");
   const verb = CREATES.exec(text);

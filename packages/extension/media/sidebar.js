@@ -12,6 +12,7 @@
   const ICONS = {
     logo: ["M8 5 3 12l5 7", "M16 5l5 7-5 7", "M11 6v12", "M11 12l4-4", "M11 12l4 4"],
     check: ["M5 12.5l4.5 4.5L19 7.5"],
+    again: ["M4 12a8 8 0 1 0 2.6-5.9", "M4 4v4.5h4.5"],
     warning: ["M12 4 2.5 20h19L12 4z", "M12 10v4.5", "M12 17.2v.1"],
   };
 
@@ -83,7 +84,13 @@
 
   function send(text) {
     const turn = newTurn();
-    turn.appendChild(el("div", "said", text));
+    const asked = el("div", "asked");
+    const again = button("again", undefined, () => fill(text));
+    again.title = "Put this back in the box, to change it or send it again";
+    again.setAttribute("aria-label", again.title);
+    again.appendChild(icon("again"));
+    asked.append(again, el("div", "said", text));
+    turn.appendChild(asked);
     const thinking = el("div", "thinking");
     thinking.setAttribute("aria-label", "Working");
     thinking.append(el("span"), el("span"), el("span"));
@@ -303,7 +310,7 @@
 
   welcome = el("div", "welcome");
   welcome.append(icon("logo"), el("div", "title", "Ask about your code"), el("p", "", "Changes are always previewed first. Nothing is written until you press Apply."));
-  for (const example of ["explain this", "fix this error", "fix all errors in this file", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "write tests for <name>"]) {
+  for (const example of ["explain this", "fix this error", "fix all errors in this file", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "create a scene with lights and orbit controls", "write tests for <name>"]) {
     welcome.appendChild(button("row", example, () => fill(example)));
   }
   log.appendChild(welcome);
