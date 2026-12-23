@@ -70,6 +70,7 @@ export async function run(): Promise<void> {
   assert.ok(here.type === "interpretation" && here.proposal?.ok === false);
   assert.equal(here.proposal.title, "Nothing to fix", "the last file must be used");
   await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  await checkSnippets(api);
   await checkWriting();
 
   const out = process.env.KODA_PERF_OUT;
@@ -77,6 +78,23 @@ export async function run(): Promise<void> {
     const runtime = { node: process.versions.node, electron: process.versions.electron ?? null, vscode: vscode.version };
     writeFileSync(out, JSON.stringify({ perf: snapshot, runtime }, null, 2));
   }
+}
+
+/** Saves, uses and deletes a snippet; it is kept in the test instance's own storage. */
+async function checkSnippets(api: KodaApi): Promise<void> {
+  const ask = async (text: string) => {
+    const reply = await api.ask(text);
+    assert.ok(reply.type === "interpretation" && reply.proposal, `no answer to "${text}"`);
+    return reply.proposal;
+  };
+  assert.equal((await ask("save the class Enemy as a snippet called foe")).title, 'Saved the snippet "foe"');
+  assert.equal((await ask("save the class Enemy as a snippet called Foe")).title, 'You already have a snippet called "foe"', "a snippet must not be replaced without asking");
+  const added = await ask("add foe called Ghost in src/items/Ghost.ts");
+  assert.ok(added.ok, "adding a snippet must be proposed");
+  assert.deepEqual(added.files, [{ path: "src/items/Ghost.ts", edits: 1, created: true }]);
+  assert.equal((await ask("my snippets")).title, "Your snippet");
+  assert.equal((await ask("delete snippet foe")).title, 'Deleted the snippet "foe"');
+  assert.equal((await ask("my snippets")).title, "No snippets yet");
 }
 
 /** Applies and undoes real changes in a throwaway folder: an edited and a created JavaScript file. */

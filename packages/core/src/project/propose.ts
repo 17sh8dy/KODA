@@ -7,6 +7,7 @@ import type { Changeset } from "../changeset/types.js";
 import type { CreationDetails, PreparedRequest } from "../generate/request.js";
 import { fixRequestText, type FixScope } from "../generate/fix.js";
 import type { RecipeRequest } from "../generate/recipe.js";
+import type { Snippet, SnippetRequest } from "../generate/snippet.js";
 import type { Interpretation, SlotValue, Vocabulary } from "../nlu/types.js";
 import { ERROR_CATALOG } from "./errors.js";
 import type { DiagnosticInfo, Location, ProjectModel } from "./types.js";
@@ -56,11 +57,31 @@ export type FixResult =
   | { readonly ok: false; readonly error: DiagnosticInfo }
   | { readonly ok: false; readonly reason: string; readonly places?: readonly Location[] };
 
+/** The code to save: a symbol by name, or the selection. Positions are 1-based. */
+export interface SaveRequest {
+  readonly name: string;
+  readonly symbol?: string;
+  readonly file?: string;
+  readonly selection?: {
+    readonly start: { readonly line: number; readonly column: number };
+    readonly end: { readonly line: number; readonly column: number };
+    readonly text: string;
+  };
+}
+
+export type SaveResult =
+  /** `needs`: names from the project that the snippet uses but does not contain. */
+  | { readonly ok: true; readonly snippet: Snippet; readonly needs: readonly string[] }
+  | { readonly ok: false; readonly reason: string };
+
 export interface ModifiableProject extends ProjectModel {
   /** Produces new code in the project's own style. Bodies are placeholders (ADR 0013). */
   create(request: CreateRequest): ProducerResult;
   /** Writes ready-made code: next to the objects it needs in the open file, else as a function. */
   recipe(request: RecipeRequest & { readonly currentFile?: string }): ProducerResult;
+  /** Reads code from the project as a snippet. Changes nothing. */
+  saveSnippet(request: SaveRequest): SaveResult;
+  addSnippet(snippet: Snippet, request: Extract<SnippetRequest, { action: "add" }> & { readonly currentFile?: string; readonly cursor?: { readonly line: number; readonly column: number } }): ProducerResult;
   /** Runs `work` as if the changeset had been applied. Nothing is written. */
   within<T>(changeset: Changeset, work: () => T): T;
   /** One changeset with the effect of `first` followed by `second` (which was made after `first`). */
@@ -207,12 +228,15 @@ export function proposeChange(
 }
 
 function proposeRecipe(recipe: RecipeRequest, project: ModifiableProject, context: ProposalContext): Proposal {
-  const refused = "Can't write this";
-  const produced = project.recipe({ ...recipe, ...(context.currentFile ? { currentFile: context.currentFile } : {}) });
+  return proposeProduced(project.recipe({ ...recipe, ...(context.currentFile ? { currentFile: context.currentFile } : {}) }), project, "Can't write this", context.verify);
+}
+
+/** Checks a change that needs no further interpretation, and turns it into a proposal. */
+export function proposeProduced(produced: ProducerResult, project: ModifiableProject, refused: string, verify = true): Proposal {
   if (!produced.ok) return no(refused, produced.reason, produced.blockers ?? []);
   const validation = validateChangeset(produced.changeset);
   if (!validation.ok) return no(refused, validation.errors[0]?.message ?? "The change is not allowed.");
-  const verification = context.verify === false ? undefined : checked(project, produced.changeset);
+  const verification = verify ? checked(project, produced.changeset) : undefined;
   return {
     ok: true,
     changeset: produced.changeset,

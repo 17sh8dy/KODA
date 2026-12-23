@@ -310,7 +310,7 @@
 
   welcome = el("div", "welcome");
   welcome.append(icon("logo"), el("div", "title", "Ask about your code"), el("p", "", "Changes are always previewed first. Nothing is written until you press Apply."));
-  for (const example of ["explain this", "fix this error", "fix all errors in this file", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "create a scene with lights and orbit controls", "write tests for <name>"]) {
+  for (const example of ["explain this", "fix this error", "fix all errors in this file", "find usages of <name>", "where is <name> defined", "rename <name> to <newName>", "delete <name>", "create a class called <name>", "create a class <name> with a field <field>: string", "create a scene with lights and orbit controls", "write tests for <name>", "save this as a snippet called <name>", "my snippets"]) {
     welcome.appendChild(button("row", example, () => fill(example)));
   }
   log.appendChild(welcome);

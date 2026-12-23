@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Save your own code and reuse it in any project: select it, or click inside a function or class, and ask `save this as a snippet called enemy`. Then ask `add enemy`, or `add enemy called Boss` to give it another name.
+- Snippets bring the package imports they need, follow the indentation of the project, and go through the same preview, Apply and Undo as every other change. Methods go into a class (`add heal to Player`), loose lines go to your cursor.
+- `my snippets` lists them, `delete snippet enemy` removes one, and `replace snippet enemy with this` updates one.
+- Snippets stay on your computer.
+
 ## 0.5.1
 
 - Projects split into packages now use each package's own `tsconfig.json`: JSX, type packages, libraries and short import names such as `@/components`. Before, KODA could report thousands of errors there that were not real.

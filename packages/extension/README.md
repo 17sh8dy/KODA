@@ -19,6 +19,9 @@ Open a folder containing TypeScript or JavaScript files, select the **KODA** ico
 | `create a scene with lights and orbit controls` | Writes a complete Three.js scene |
 | `add orbit controls` | Adds them to the scene in your open file |
 | `write a debounce function` | Writes a ready-made, tested helper |
+| `save this as a snippet called enemy` | Remembers the selected code, or the function or class at your cursor |
+| `add enemy`, `add enemy called Boss` | Puts your snippet into any project, with the package imports it needs |
+| `my snippets`, `delete snippet enemy` | Lists or removes your snippets |
 | `fix this error` | Fixes the compiler error at your cursor, or asks when there are several ways |
 | `fix all errors in this file` | Fixes what has one clear fix and lists the rest; `in the project` works too |
 | `add the missing imports` | Adds only the imports |
@@ -48,11 +51,12 @@ KODA is designed around controlled, reviewable changes.
 - Supports the first workspace folder only.
 - KODA can create classes, interfaces, enums, functions, methods, fields and test outlines, rename and delete symbols, and fix compiler errors. Other changes are not supported yet.
 - New methods and functions are outlines. Their bodies throw an error until you write the logic; KODA does not invent it, except for the ready-made pieces it knows: Three.js scenes, lights, shapes, controls, model loading and click detection, and common helpers such as debounce, clamp, shuffle and retry. It fixes errors the compiler reports, and can't tell whether working code does what you meant. Test outlines are to-do lists for the same reason.
+- A snippet holds only the code you saved. If it uses other code from its project, KODA tells you when you save it, and the preview shows the errors where that code is missing.
 - Plain-language requests can be misinterpreted. Always review a preview's target and changes before applying.
 
 ## Privacy
 
-KODA operates locally and does not send your source code to an AI service. It does not require an AI model.
+KODA operates locally and does not send your source code to an AI service. It does not require an AI model. Your snippets are stored in one file in VS Code's own folder on your computer and are not synced or sent anywhere.
 
 ## License
 

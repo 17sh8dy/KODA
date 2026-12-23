@@ -29,7 +29,7 @@ export interface GeneratorContext {
 }
 
 /** A problem to tell the user about, instead of a change. */
-class Refusal extends Error {}
+export class Refusal extends Error {}
 
 const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const JS = /\.(?:[cm]?js|jsx)$/;
@@ -41,7 +41,29 @@ const MAX_COMPLETIONS = 20;
 
 type TopLevel = "class" | "interface" | "enum" | "function";
 
-export function createGenerator(project: GeneratorContext): Pick<ModifiableProject, "create" | "recipe"> {
+/** Building blocks shared with snippets. */
+export interface GeneratorTools {
+  styleOf(file: string, base: string | undefined): Style;
+  checkName(name: string, isMember: boolean): void;
+  isCommonJs(text: string): boolean;
+  appendDeclaration(file: string, base: string | undefined, name: string, lines: readonly string[], declarationAt: number, style: Style): string;
+  insertMember(base: string, owner: ts.ClassLikeDeclaration | ts.InterfaceDeclaration, lines: readonly string[], isField: boolean, style: Style): string;
+  complete(file: string, base: string | undefined, outline: string, style: Style): string;
+  changesetFor(file: string, base: string | undefined, text: string, description: string): Changeset;
+  done(changeset: Changeset, hasPlaceholder: boolean, notes?: readonly string[]): Extract<ProducerResult, { ok: true }>;
+}
+
+/** Turns a refusal into an answer. */
+export function attempt<T>(work: () => T): T | { readonly ok: false; readonly reason: string } {
+  try {
+    return work();
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, reason: error.message };
+    throw error;
+  }
+}
+
+export function createGenerator(project: GeneratorContext): Pick<ModifiableProject, "create" | "recipe"> & { readonly tools: GeneratorTools } {
   const styleOf = createStyles(project);
 
   const placeholder = (style: Style) => {
@@ -595,16 +617,8 @@ export function createGenerator(project: GeneratorContext): Pick<ModifiableProje
     warnings: [...notes, ...(hasPlaceholder ? ["Method and function bodies are placeholders: they throw an error until you write them."] : [])],
   });
 
-  const attempt = (work: () => ProducerResult): ProducerResult => {
-    try {
-      return work();
-    } catch (error) {
-      if (error instanceof Refusal) return { ok: false, reason: error.message };
-      throw error;
-    }
-  };
-
   return {
+    tools: { styleOf, checkName, isCommonJs, appendDeclaration, insertMember, complete, changesetFor, done },
     recipe: (request) => attempt(() => recipe(request)),
     create: (request) => attempt(() => {
       if (request.kind === "tests") return tests(request);
@@ -646,7 +660,7 @@ function importsName(statement: ts.ImportDeclaration | ts.VariableStatement, nam
 }
 
 /** Names a file imports, requires or declares at the top level. */
-function boundNames(sf: ts.SourceFile): string[] {
+export function boundNames(sf: ts.SourceFile): string[] {
   const out: string[] = [];
   const add = (n: ts.Node): void => {
     if ((ts.isImportClause(n) || ts.isNamespaceImport(n) || ts.isImportSpecifier(n) || ts.isBindingElement(n) || ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n)) && n.name && ts.isIdentifier(n.name)) out.push(n.name.text);

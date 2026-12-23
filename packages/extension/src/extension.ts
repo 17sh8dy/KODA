@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import type { Snippet } from "@koda/core";
 import { AnalysisClient } from "./analysis-client.js";
 import { runBackgroundInit } from "./background/init.js";
 import { unsavedSources } from "./changes/apply.js";
@@ -6,6 +7,7 @@ import { ChangeController } from "./changes/controller.js";
 import { PerfMarks, type PerfSnapshot } from "./perf.js";
 import type { HostMessage } from "./sidebar/protocol.js";
 import { SidebarProvider } from "./sidebar/provider.js";
+import { SnippetStore } from "./snippets.js";
 import type { CursorInfo } from "./worker/protocol.js";
 
 declare global {
@@ -41,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   const workspaceFolder = () => vscode.workspace.workspaceFolders?.[0];
 
   /** The last real file worked in: a diff, the output panel or an empty editor area may be in front now. */
+  const snippets = new SnippetStore(context.globalStorageUri.fsPath);
   let lastEditor = realEditor(vscode.window.activeTextEditor);
 
   /** Starts (or restarts) the analysis worker and indexes the first workspace folder. */
@@ -75,13 +78,23 @@ export function activate(context: vscode.ExtensionContext): KodaApi {
   async function ask(text: string): Promise<HostMessage> {
     if (client?.dead) await restart();
     if (!client || !ready) return { type: "reply", text: "KODA is still starting up. Try again in a moment." };
-    const result = await client.interpret({ text, ...cursorInfo(lastEditor) });
+    let saved: Snippet[] = [];
+    let damaged: string | undefined;
+    try {
+      saved = await snippets.all();
+    } catch (error) {
+      damaged = error instanceof Error ? error.message : String(error);
+      log.error(damaged);
+    }
+    const result = await client.interpret({ text, snippets: saved, ...cursorInfo(lastEditor) });
+    if (damaged && /\bsnippets?\b/i.test(text)) return { type: "reply", text: damaged };
     log.info(`Interpreted (${text.length} chars): ${result.view.disposition}`);
     const answer = { type: "interpretation" as const, view: result.view, results: result.results };
     if (!result.proposal) return answer;
     const folder = workspaceFolder();
-    const unsaved = folder ? unsavedSources(folder.uri) : [];
+    const unsaved = folder && !result.anyFiles ? unsavedSources(folder.uri) : [];
     if (unsaved.length > 0) return { type: "reply", text: `Save your files first, then ask again: ${unsaved.join(", ")}` };
+    if (result.store) await ("save" in result.store ? snippets.save(result.store.save) : snippets.delete(result.store.delete));
     return { ...answer, proposal: changes.offer(result.proposal) };
   }
 
@@ -197,8 +210,13 @@ function cursorInfo(last: vscode.TextEditor | undefined): { cursor?: CursorInfo 
   const active = editor.selection.active;
   const selectedText = editor.selection.isEmpty ? undefined : editor.document.getText(editor.selection).trim().slice(0, 200);
   return {
-    cursor: { file: editor.document.uri.fsPath, line: active.line + 1, column: active.character + 1, ...(selectedText ? { selectedText } : {}) },
+    cursor: { file: editor.document.uri.fsPath, line: active.line + 1, column: active.character + 1, ...(selectedText ? { selectedText, selection: selectionOf(editor) } : {}) },
   };
+}
+
+function selectionOf(editor: vscode.TextEditor): NonNullable<CursorInfo["selection"]> {
+  const at = (p: vscode.Position) => ({ line: p.line + 1, column: p.character + 1 });
+  return { start: at(editor.selection.start), end: at(editor.selection.end), text: editor.document.getText(editor.selection) };
 }
 
 function formatPerf(s: PerfSnapshot): string {

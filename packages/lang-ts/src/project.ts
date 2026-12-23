@@ -21,7 +21,8 @@ import {
   type Vocabulary,
 } from "@koda/core";
 import ts from "typescript";
-import { createGenerator, difference } from "./create.js";
+import { attempt, createGenerator, difference, type GeneratorContext } from "./create.js";
+import { createSnippets } from "./snippets.js";
 import { combine as combineSettings, readPackages, type ModuleResolver } from "./config.js";
 import { createFixer } from "./fix.js";
 import { assignedFunction, exportedNames, exportTarget, isRequireCall, linkedIdentifier, prototypeMember, statementOf } from "./commonjs.js";
@@ -937,7 +938,7 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     return { description, operations: paths.map((path) => difference(path, original.get(path), end.files.get(path)!)) };
   }
 
-  const { create, recipe } = createGenerator({
+  const generating: GeneratorContext = {
     root,
     program,
     service,
@@ -953,7 +954,9 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
       scan(root, all);
       return all;
     },
-  });
+  };
+  const { create, recipe, tools } = createGenerator(generating);
+  const snippets = createSnippets(generating, tools);
 
   const fix = createFixer({
     root,
@@ -1003,6 +1006,8 @@ export function createTsProject(rootDir: string, options: TsProjectOptions = {})
     conventions,
     create,
     recipe,
+    saveSnippet: (request) => attempt(() => snippets.save(request)),
+    addSnippet: (snippet, request) => attempt(() => snippets.add(snippet, request)),
     within: withChangeset,
     combine,
     fix,
