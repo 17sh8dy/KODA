@@ -1,17 +1,52 @@
 # KODA
 
-**KODA** is an experiment: how capable can a programming assistant become using conventional
-software engineering — deterministic algorithms, compilers, static analysis — **without any AI model**?
+**Understand, navigate and safely change your TypeScript and JavaScript code using plain language. No AI model.**
 
-It is a VS Code extension backed by an editor-independent core. KODA must understand projects,
-interpret informal (even misspelled) instructions, generate and modify code, and **verify** its own work.
-When it is not confident, it asks instead of guessing.
+KODA is a VS Code extension by Nova. You type what you want, such as `rename speed to moveSpeed`, and KODA
+works it out with a rule-based interpreter and the TypeScript compiler. Everything runs on your computer,
+every change to your code is shown to you first, and when KODA isn't sure, it asks instead of guessing.
 
-> Status: **Phase 4 — generation, first slice (0.3.0).** KODA answers read-only requests (find usages, go
-> to definition, explain code, explain errors), and creates, renames or deletes symbols after you approve a
-> preview, in TypeScript and JavaScript projects ([ADR 0012](docs/adr/0012-javascript-projects.md)). Results: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md).
-> Phase 3 has no benchmark report yet. To try it: `npm run package`, then
-> `code --install-extension packages/extension/koda.vsix`.
+**[Install it from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=NovaDevTools.koda-nova)**
+· [What's new](packages/extension/CHANGELOG.md)
+· [Full guide and limits](packages/extension/README.md)
+
+## What it can do
+
+| | Try asking |
+|---|---|
+| **Find and explain** | `find usages of takeDamage` · `where is Player defined` · `explain this` |
+| **Change** | `rename speed to moveSpeed` · `delete formatTime` |
+| **Create** | `create a class Boss that extends Enemy` · `add a method reload(amount: number) to Player` · `write tests for clamp` |
+| **Fix compiler errors** | `fix this error` · `fix all errors in the project` · `add the missing imports` |
+| **Reuse your own code** | `save this as a snippet called enemy` · `add enemy called Boss` |
+| **Ready-made code** | `create a scene with lights and orbit controls` (Three.js) · `write a debounce function` |
+
+It also works in projects split into several packages, each with its own `tsconfig.json`.
+
+## How a change works
+
+1. KODA reads your request and shows how it understood it.
+2. It prepares the change in memory and checks whether the compiler would report new errors.
+3. You see the differences for each file. Nothing is written until you press **Apply**.
+4. **Undo** reverses it.
+
+KODA never runs your code, installs packages or uses Git.
+
+## What it can't do
+
+- It doesn't invent logic. New functions and methods are outlines for you to fill in, apart from the
+  ready-made pieces it ships with and the snippets you save.
+- It fixes errors the compiler reports. It can't tell whether working code does what you meant.
+- It handles TypeScript and JavaScript only. Python is planned next, starting with finding and explaining code.
+
+## Why no AI?
+
+KODA started as an experiment: how capable can a programming assistant become with conventional software
+engineering alone, meaning algorithms, compilers and static analysis? The first interpreter was measured with
+reproducible benchmarks: [Phase 1](docs/phase-1-results.md), [Phase 2](docs/phase-2-results.md). Decisions
+since then are recorded in [docs/adr](docs/adr).
+
+# Development
 
 ## Principles
 
@@ -25,8 +60,8 @@ When it is not confident, it asks instead of guessing.
 
 | Path | Contents |
 |---|---|
-| `packages/core` | `@koda/core` — instruction understanding, plans, safety policy, project-model interfaces, read-only executor. No runtime dependencies, no Node or VS Code APIs. |
-| `packages/lang-ts` | `@koda/lang-ts` — TypeScript and JavaScript project model (symbols, references, facts, diagnostics, conventions) via the TypeScript Compiler API. |
+| `packages/core` | `@koda/core` — instruction understanding, plans, safety policy, project-model interfaces, change proposals. No runtime dependencies, no Node or VS Code APIs. |
+| `packages/lang-ts` | `@koda/lang-ts` — TypeScript and JavaScript project model (symbols, references, diagnostics, code generation, fixes, snippets) via the TypeScript Compiler API. |
 | `packages/extension` | The VS Code extension (the only package that imports `vscode`). |
 | `bench/runner` | `@koda/bench` — benchmark CLI, dataset validation, run records, held-out guard. |
 | `bench/datasets` | Development datasets (`train`, `dev`). **Held-out data lives outside the repo.** |
@@ -45,6 +80,13 @@ npm run perf:extension    # timing over 5 fresh launches + bundle size (-- --run
 npm run bench -- --all    # run every benchmark suite on development data and write run records
 npm run bench -- nlu-e --details   # one suite, plus per-example rows (dev only)
 npm run interpret -- "creat a clas for inventory" --vocab game   # debug one instruction
+```
+
+To try your own build in VS Code:
+
+```powershell
+npm run package
+code --install-extension packages/extension/koda.vsix --force
 ```
 
 Held-out evaluation (run by the dataset author): see [docs/heldout-dataset.md](docs/heldout-dataset.md).
