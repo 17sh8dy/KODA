@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Redesigned sidebar: one clear answer per request, results grouped by file, and a simpler change card.
+- How KODA read a request, including its confidence, now sits under "How KODA read this".
+- Status light, progress indicator and gentle motion that follows your reduced-motion setting.
+- The input grows as you type, and the Up arrow brings back your last request.
+
 ## 0.2.0
 
 - JavaScript support: `.js`, `.jsx`, `.mjs` and `.cjs`, in JavaScript-only and mixed projects.

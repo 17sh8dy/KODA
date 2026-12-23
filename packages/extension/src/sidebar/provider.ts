@@ -95,11 +95,13 @@ function renderHtml(webview: vscode.Webview, media: vscode.Uri): string {
 <title>KODA</title>
 </head>
 <body>
-<div id="status" class="status" role="status" aria-live="polite"></div>
-<div id="log" class="log" aria-live="polite"></div>
+<div id="status" class="status" role="status"><span class="dot"></span><span id="status-text" class="text"></span></div>
+<div id="log" class="log" role="log" aria-label="Conversation"></div>
 <form id="form" class="composer">
-  <textarea id="input" rows="3" placeholder="Describe what you want KODA to do…" aria-label="Instruction"></textarea>
-  <button type="submit">Send</button>
+  <textarea id="input" rows="1" placeholder="Ask KODA…" aria-label="Instruction"></textarea>
+  <button id="send" class="button send" type="submit" aria-label="Send" title="Send (Enter)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+  </button>
 </form>
 <script nonce="${nonce}" src="${js}"></script>
 </body>
